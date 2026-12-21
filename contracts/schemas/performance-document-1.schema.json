@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheetright.dev/schemas/performance-document-1.json",
+  "title": "Performance document v1",
+  "description": "Canonical representation of note-level transcription output for one audio asset: performance time (seconds), never notation time (ticks). Cross-note invariant 'offsetSec > onsetSec' is enforced by typed loaders (pydantic), not by JSON Schema, which cannot compare sibling properties.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "asset", "notes"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId", "checksumSha256", "durationSec", "channels", "sampleRate"],
+      "properties": {
+        "assetId": { "type": "string", "minLength": 1 },
+        "checksumSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "durationSec": { "type": "number", "minimum": 0 },
+        "channels": { "enum": [1, 2] },
+        "sampleRate": { "type": "integer", "minimum": 8000, "maximum": 192000 }
+      }
+    },
+    "tempoHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["composition", "performance"] },
+        "metre": { "enum": ["4/4"] },
+        "bpm": { "type": "number", "minimum": 20, "maximum": 400 }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pitch", "onsetSec", "offsetSec", "velocity"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^pn_[0-9a-z]{10,}$" },
+          "pitch": { "type": "integer", "minimum": 0, "maximum": 127 },
+          "onsetSec": { "type": "number", "minimum": 0 },
+          "offsetSec": { "type": "number", "exclusiveMinimum": 0 },
+          "velocity": { "type": "integer", "minimum": 0, "maximum": 127 },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

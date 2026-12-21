@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheetright.dev/schemas/edit-operation-1.schema.json",
+  "title": "Edit operation batch v1",
+  "description": "Typed edit operations applied server-side to a canonical-score-1 document. A batch is applied in order against one parent revision; the result must still validate against canonical-score-1. Same-commit rule (contracts README): the bounds below (pitch 0-127, durationTicks >= 1, onsetTick >= 0, staff/voice enums, id patterns) mirror canonical-score-1 and must move in the same commit when it does — enforced by tests/test_edits.py::test_op_bounds_match_canonical_schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operations"],
+  "properties": {
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/operation" }
+    }
+  },
+  "$defs": {
+    "noteId": { "type": "string", "pattern": "^sn_[0-9a-z]{10,}$" },
+    "measureId": { "type": "string", "pattern": "^m_[0-9]{4,}$" },
+    "accidental": { "enum": [null, "sharp", "flat", "natural"] },
+    "operation": {
+      "oneOf": [
+        { "$ref": "#/$defs/setPitch" },
+        { "$ref": "#/$defs/setOnset" },
+        { "$ref": "#/$defs/setDuration" },
+        { "$ref": "#/$defs/setStaff" },
+        { "$ref": "#/$defs/setAccidental" },
+        { "$ref": "#/$defs/insertNote" },
+        { "$ref": "#/$defs/deleteNotes" }
+      ]
+    },
+    "setPitch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "pitch"],
+      "properties": {
+        "type": { "const": "setPitch" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "pitch": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "accidental": { "$ref": "#/$defs/accidental" }
+      }
+    },
+    "setOnset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "onsetTick"],
+      "properties": {
+        "type": { "const": "setOnset" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "onsetTick": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "setDuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "durationTicks"],
+      "properties": {
+        "type": { "const": "setDuration" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "durationTicks": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "setStaff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "staff"],
+      "properties": {
+        "type": { "const": "setStaff" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "staff": { "enum": [1, 2] }
+      }
+    },
+    "setAccidental": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "accidental"],
+      "properties": {
+        "type": { "const": "setAccidental" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "accidental": { "$ref": "#/$defs/accidental" }
+      }
+    },
+    "insertNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteId", "measureId", "staff", "voice", "onsetTick", "durationTicks", "pitch"],
+      "properties": {
+        "type": { "const": "insertNote" },
+        "noteId": { "$ref": "#/$defs/noteId" },
+        "measureId": { "$ref": "#/$defs/measureId" },
+        "staff": { "enum": [1, 2] },
+        "voice": { "enum": [1] },
+        "onsetTick": { "type": "integer", "minimum": 0 },
+        "durationTicks": { "type": "integer", "minimum": 1 },
+        "pitch": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "accidental": { "$ref": "#/$defs/accidental" }
+      }
+    },
+    "deleteNotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noteIds"],
+      "properties": {
+        "type": { "const": "deleteNotes" },
+        "noteIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/noteId" }
+        }
+      }
+    }
+  }
+}

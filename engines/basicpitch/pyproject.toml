@@ -1,0 +1,26 @@
+[project]
+name = "basicpitch-cli"
+license = "0BSD"
+version = "0.0.1"
+description = "Isolated basic-pitch inference CLI (Python 3.10 + tflite, no tensorflow)"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "basic-pitch==0.4.0",
+    "numpy<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/basicpitch_cli"]
+
+[tool.uv]
+# isolation by design: this env exists ONLY for basic-pitch;
+# tf<2.15.1 is unresolvable on py>=3.11 wheels and tflite-runtime needs <3.11
+# resampy >= 0.4.3 reads its filter data via importlib_resources instead of
+# pkg_resources (removed in setuptools >= 81). basic-pitch 0.4.0 caps
+# resampy < 0.4.3, so we override the cap here; the resample API used by
+# basic-pitch (resampy.resample) is unchanged in 0.4.3.
+override-dependencies = ["resampy>=0.4.3"]

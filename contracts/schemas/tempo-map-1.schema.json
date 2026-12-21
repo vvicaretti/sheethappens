@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheetright.dev/schemas/tempo-map-1.json",
+  "title": "Tempo map v1",
+  "description": "Published tempo timeline for a performance-mode run: gap-delimited segments with a representative bpm scalar. An optional per-segment 'curve' carries in-segment tempo variation (rubato/accelerando/ritardando) as (sec, bpm) control points in absolute seconds, linearly interpolated; a segment without 'curve' is the legacy steady-tempo segment, so curve-less artefacts stay byte-identical to the pre-curve format. Cross-field invariants the curve spans [startSec, endSec], control seconds strictly increase, and bpm stays positive are enforced by the typed mirror (TempoSegment.__post_init__ in services/pipeline/tempo.py), which JSON Schema cannot compare across sibling properties.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["segments"],
+  "properties": {
+    "quality": {
+      "type": "object",
+      "description": "Optional auto-tempo quality gate verdict. Absent on artefacts published before the gate existed; ok False → fixed-tempo fallback with reasons[0] as the explanation line.",
+      "additionalProperties": false,
+      "required": ["ok", "reasons"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "reasons": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startSec", "endSec", "bpm", "noteCount", "weak"],
+        "properties": {
+          "startSec": { "type": "number", "minimum": 0 },
+          "endSec": { "type": "number", "minimum": 0 },
+          "bpm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Representative scalar: median-IOI estimate, or the mean of the curve endpoints for a curved segment. Summaries/reports only; quantisation integrates the curve when present."
+          },
+          "noteCount": { "type": "integer", "minimum": 0 },
+          "weak": { "type": "boolean" },
+          "curve": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number" }
+            },
+            "description": "Optional in-segment tempo curve: [sec, bpm] control points in absolute seconds, first at startSec and last at endSec, linearly interpolated between points."
+          }
+        }
+      }
+    }
+  }
+}

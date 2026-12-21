@@ -1,0 +1,210 @@
+{
+ "schemaVersion": "1",
+ "ticksPerQuarter": 960,
+ "timeSignature": {
+  "beats": 4,
+  "beatUnit": 4
+ },
+ "keySignature": {
+  "fifths": 0,
+  "mode": "major"
+ },
+ "tempoMark": 120.0,
+ "measures": [
+  {
+   "id": "m_0001",
+   "index": 0,
+   "startTick": 0,
+   "durationTicks": 3840
+  },
+  {
+   "id": "m_0002",
+   "index": 1,
+   "startTick": 3840,
+   "durationTicks": 3840
+  },
+  {
+   "id": "m_0003",
+   "index": 2,
+   "startTick": 7680,
+   "durationTicks": 3840
+  },
+  {
+   "id": "m_0004",
+   "index": 3,
+   "startTick": 11520,
+   "durationTicks": 3840
+  }
+ ],
+ "notes": [
+  {
+   "id": "sn_0000000001",
+   "measureId": "m_0001",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 0,
+   "durationTicks": 960,
+   "pitch": 60,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000000"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000002",
+   "measureId": "m_0001",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 960,
+   "durationTicks": 960,
+   "pitch": 62,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000001"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000003",
+   "measureId": "m_0001",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 1920,
+   "durationTicks": 960,
+   "pitch": 64,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000002"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000004",
+   "measureId": "m_0001",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 2880,
+   "durationTicks": 960,
+   "pitch": 65,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000003"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000005",
+   "measureId": "m_0002",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 3840,
+   "durationTicks": 960,
+   "pitch": 67,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000004"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000006",
+   "measureId": "m_0002",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 4800,
+   "durationTicks": 960,
+   "pitch": 69,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000005"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000007",
+   "measureId": "m_0002",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 5760,
+   "durationTicks": 960,
+   "pitch": 71,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000006"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000008",
+   "measureId": "m_0002",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 6720,
+   "durationTicks": 960,
+   "pitch": 72,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000007"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000009",
+   "measureId": "m_0003",
+   "staff": 2,
+   "voice": 1,
+   "onsetTick": 7680,
+   "durationTicks": 1920,
+   "pitch": 55,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000008"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000010",
+   "measureId": "m_0003",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 7680,
+   "durationTicks": 1920,
+   "pitch": 60,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000009"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000011",
+   "measureId": "m_0003",
+   "staff": 2,
+   "voice": 1,
+   "onsetTick": 9600,
+   "durationTicks": 1920,
+   "pitch": 59,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000010"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000012",
+   "measureId": "m_0004",
+   "staff": 2,
+   "voice": 1,
+   "onsetTick": 11520,
+   "durationTicks": 3840,
+   "pitch": 55,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000012"
+   ],
+   "provenance": "transcribed"
+  },
+  {
+   "id": "sn_0000000013",
+   "measureId": "m_0004",
+   "staff": 1,
+   "voice": 1,
+   "onsetTick": 11520,
+   "durationTicks": 3840,
+   "pitch": 67,
+   "sourcePerformanceNoteIds": [
+    "pn_0000000011"
+   ],
+   "provenance": "transcribed"
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheetright.dev/schemas/canonical-score-1.schema.json",
+  "title": "Canonical score document v1",
+  "description": "Application-owned grand-staff notation document: integer ticks (960 per quarter), notation time only — no audio/DOM/renderer concerns. Rests are implied as gaps. Measures must be consecutive and non-overlapping and notes must lie inside their measure — enforced by typed loaders (engines/score.py), not JSON Schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ticksPerQuarter", "timeSignature", "keySignature", "tempoMark", "measures", "notes"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "composer": { "type": "string" }
+      }
+    },
+    "ticksPerQuarter": { "const": 960 },
+    "timeSignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beats", "beatUnit"],
+      "properties": {
+        "beats": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "beatUnit": { "type": "integer", "enum": [2, 4, 8] }
+      }
+    },
+    "keySignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fifths", "mode"],
+      "properties": {
+        "fifths": { "type": "integer", "minimum": -7, "maximum": 7 },
+        "mode": { "enum": ["major", "minor"] }
+      }
+    },
+    "tempoMark": { "type": "number", "minimum": 20, "maximum": 400 },
+    "tempoEvents": {
+      "type": "array",
+      "description": "Optional canonical tempo breakpoints: from each event's tick onward the score plays at its bpm. Empty/absent = fixed tempoMark throughout. Ticks are strictly increasing (enforced by the typed mirror, engines/score.py). Populated by the performance-mode builder only when the run's tempo map passes the documented quality gate (services/pipeline/tempo.py tempo_map_quality).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tick", "bpm"],
+        "properties": {
+          "tick": { "type": "integer", "minimum": 0 },
+          "bpm": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "measures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "index", "startTick", "durationTicks"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^m_[0-9]{4,}$" },
+          "index": { "type": "integer", "minimum": 0 },
+          "startTick": { "type": "integer", "minimum": 0 },
+          "durationTicks": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "measureId", "staff", "voice", "onsetTick", "durationTicks", "pitch", "provenance"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^sn_[0-9a-z]{10,}$" },
+          "measureId": { "type": "string", "pattern": "^m_[0-9]{4,}$" },
+          "staff": { "enum": [1, 2] },
+          "voice": { "enum": [1] },
+          "onsetTick": { "type": "integer", "minimum": 0 },
+          "durationTicks": { "type": "integer", "minimum": 1 },
+          "pitch": { "type": "integer", "minimum": 0, "maximum": 127 },
+          "writtenAccidental": { "enum": [null, "sharp", "flat", "natural"] },
+          "sourcePerformanceNoteIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^pn_[0-9a-z]{10,}$" }
+          },
+          "provenance": { "enum": ["transcribed", "manual"] }
+        }
+      }
+    }
+  }
+}

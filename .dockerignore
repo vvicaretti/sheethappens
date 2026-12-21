@@ -1,0 +1,17 @@
+**
+!package*.json
+!pyproject.toml
+!uv.lock
+!apps/web/
+!contracts/
+!services/
+!engines/
+!exporters/
+!scripts/
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/test-results
+**/playwright-report
+**/.env*

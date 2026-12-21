@@ -1,0 +1,58 @@
+# sheethappens local deployment. Loopback bind by default:
+# ports published on 127.0.0.1 only; LAN exposure is an explicit act.
+services:
+  app:
+    # Serves the API *and* the built web UI on :8000 — the image bundles
+    # apps/web/dist (deploy/api.Dockerfile).
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Optional shared-secret token for mutating API routes.
+      # LAN exposure = publish the port on 0.0.0.0 AND set this token.
+      - SHEETRIGHT_API_TOKEN
+    volumes:
+      - app-data:/app/data
+    command:
+      - uvicorn
+      - services.api.app:create_app
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    volumes:
+      - app-data:/app/data
+    command:
+      - python
+      - -m
+      - services.worker.main
+      - --health-port
+      - "8100"
+      - --poll-sec
+      - "1"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8100/healthz"]
+      interval: 30s
+      timeout: 5s
+
+  # optional: isolated MuseScore PDF exporter. Started explicitly:
+  #   docker compose --profile exporter up exporter
+  exporter:
+    profiles: ["exporter"]
+    build:
+      context: .
+      dockerfile: deploy/exporter.Dockerfile
+    volumes:
+      - app-data:/work
+    entrypoint: ["xvfb-run", "-a", "mscore3", "-o", "/work/export.pdf"]
+
+volumes:
+  app-data:

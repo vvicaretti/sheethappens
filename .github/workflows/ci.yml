@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --dev --python 3.12
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: uv run --python 3.12 ruff check .
+      - run: uv run --python 3.12 mypy services scripts engines exporters
+      - run: uv run --python 3.12 pytest
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # the e2e fixture is generated with uv (`scripts.smoke_audio`)
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      # pipeline stages shell out to ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - run: npm run build --workspace @sheethappens/web
+      - run: npm run test:e2e:install --workspace @sheethappens/web
+      - run: npm run test --workspace @sheethappens/web
+
+  licence-gate:
+    name: Licence register gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      # the generator reads licence metadata from the installed environment
+      - run: uv sync --dev --python 3.12
+      - run: uv run --python 3.12 python -m scripts.licence_report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: licence-report
+          path: dist/

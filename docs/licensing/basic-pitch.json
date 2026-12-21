@@ -1,0 +1,198 @@
+{
+  "attrs": {
+    "licence": "MIT",
+    "version": "26.1.0"
+  },
+  "audioread": {
+    "licence": "MIT",
+    "version": "3.1.0"
+  },
+  "basic-pitch": {
+    "licence": "Apache-2.0",
+    "version": "0.4.0"
+  },
+  "cattrs": {
+    "licence": "MIT",
+    "version": "26.2.1"
+  },
+  "certifi": {
+    "licence": "MPL-2.0",
+    "version": "2026.10.23"
+  },
+  "cffi": {
+    "licence": "MIT-0",
+    "version": "2.1.1"
+  },
+  "charset-normalizer": {
+    "licence": "MIT",
+    "version": "3.5.2"
+  },
+  "cloudpickle": {
+    "licence": "BSD-3-Clause",
+    "version": "3.1.2"
+  },
+  "coloredlogs": {
+    "licence": "MIT",
+    "version": "15.0.1"
+  },
+  "coremltools": {
+    "licence": "BSD",
+    "version": "9.0"
+  },
+  "decorator": {
+    "licence": "BSD-2-Clause",
+    "version": "5.3.1"
+  },
+  "exceptiongroup": {
+    "licence": "MIT",
+    "version": "1.3.1"
+  },
+  "flatbuffers": {
+    "licence": "Apache-2.0",
+    "version": "25.12.19"
+  },
+  "humanfriendly": {
+    "licence": "MIT",
+    "version": "10.0"
+  },
+  "idna": {
+    "licence": "BSD-3-Clause",
+    "version": "3.20"
+  },
+  "importlib-resources": {
+    "licence": "Apache-2.0",
+    "version": "7.1.0"
+  },
+  "joblib": {
+    "licence": "BSD-3-Clause",
+    "version": "1.6.0"
+  },
+  "lazy-loader": {
+    "licence": "BSD-3-Clause",
+    "version": "0.6"
+  },
+  "librosa": {
+    "licence": "ISC",
+    "version": "0.11.0"
+  },
+  "llvmlite": {
+    "licence": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+    "version": "0.50.0"
+  },
+  "mido": {
+    "licence": "MIT",
+    "version": "1.3.3"
+  },
+  "mir-eval": {
+    "licence": "MIT",
+    "version": "0.8.2"
+  },
+  "mpmath": {
+    "licence": "BSD",
+    "version": "1.3.0"
+  },
+  "msgpack": {
+    "licence": "Apache-2.0",
+    "version": "1.2.4"
+  },
+  "numba": {
+    "licence": "BSD",
+    "version": "0.68.1"
+  },
+  "numpy": {
+    "licence": "BSD-3-Clause",
+    "version": "1.26.4"
+  },
+  "onnxruntime": {
+    "licence": "MIT",
+    "version": "1.23.2"
+  },
+  "packaging": {
+    "licence": "Apache-2.0 OR BSD-2-Clause",
+    "version": "26.3"
+  },
+  "platformdirs": {
+    "licence": "MIT",
+    "version": "4.12.4"
+  },
+  "pooch": {
+    "licence": "BSD-3-Clause",
+    "version": "1.9.0"
+  },
+  "pretty-midi": {
+    "licence": "MIT",
+    "version": "0.2.11.post0"
+  },
+  "protobuf": {
+    "licence": "BSD-3-Clause",
+    "version": "7.36.2"
+  },
+  "pyaml": {
+    "licence": "WTFPL",
+    "version": "26.7.0"
+  },
+  "pycparser": {
+    "licence": "BSD-3-Clause",
+    "version": "3.11"
+  },
+  "pyreadline3": {
+    "licence": "BSD",
+    "version": "3.5.6"
+  },
+  "pyyaml": {
+    "licence": "MIT",
+    "version": "6.0.3"
+  },
+  "requests": {
+    "licence": "Apache-2.0",
+    "version": "2.34.2"
+  },
+  "resampy": {
+    "licence": "ISC",
+    "version": "0.4.3"
+  },
+  "scikit-learn": {
+    "licence": "BSD-3-Clause",
+    "version": "1.7.2"
+  },
+  "scipy": {
+    "licence": "BSD-3-Clause",
+    "version": "1.15.3"
+  },
+  "six": {
+    "licence": "MIT",
+    "version": "1.17.0"
+  },
+  "soundfile": {
+    "licence": "BSD-3-Clause",
+    "version": "0.14.0"
+  },
+  "soxr": {
+    "licence": "LGPL-2.1-or-later",
+    "version": "1.1.0"
+  },
+  "sympy": {
+    "licence": "BSD",
+    "version": "1.14.0"
+  },
+  "tflite-runtime": {
+    "licence": "Apache-2.0",
+    "version": "2.14.0"
+  },
+  "threadpoolctl": {
+    "licence": "BSD-3-Clause",
+    "version": "3.8.0"
+  },
+  "tqdm": {
+    "licence": "MPL-2.0 AND MIT",
+    "version": "4.70.1"
+  },
+  "typing-extensions": {
+    "licence": "PSF-2.0",
+    "version": "4.16.0"
+  },
+  "urllib3": {
+    "licence": "MIT",
+    "version": "2.8.0"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "sheethappens",
+  "private": true,
+  "description": "Local-first solo-piano audio to editable grand-staff score (web workspaces root)",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "web:dev": "npm run dev --workspace @sheethappens/web",
+    "web:test": "npm run test --workspace @sheethappens/web",
+    "web:api": "SHEETRIGHT_ENGINE=fake uv run uvicorn services.api.app:create_app --factory --host 127.0.0.1 --port 8000",
+    "web:worker": "SHEETRIGHT_ENGINE=fake uv run python -m services.worker.main --health-port 8100 --poll-sec 0.5"
+  },
+  "devDependencies": {},
+  "license": "0BSD"
+}
