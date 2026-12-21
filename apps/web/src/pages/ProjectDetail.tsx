@@ -24,7 +24,7 @@ export function ProjectDetail() {
   const [file, setFile] = useState<File | null>(null);
   const [pairFile, setPairFile] = useState<File | null>(null);
   const [mode, setMode] = useState<RunSettings["mode"]>("composition");
-  const [bpm, setBpm] = useState("120");
+  const [bpm, setBpm] = useState("");
   const [grid, setGrid] = useState("");
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
@@ -289,8 +289,8 @@ export function ProjectDetail() {
           <option value="composition">composition</option>
           <option value="performance">performance</option>
         </select>
-        <label htmlFor="bpm-input">BPM (composition mode)</label>
-        <input id="bpm-input" value={bpm} onChange={(e) => setBpm(e.target.value)} />
+        <label htmlFor="bpm-input">Audio tempo (BPM, optional)</label>
+        <input id="bpm-input" value={bpm} placeholder="Auto-detect" inputMode="decimal" onChange={(e) => setBpm(e.target.value)} />
         <Info concept="bpm" />
         <label htmlFor="grid-input">Grid subdivision</label>
         <input id="grid-input" value={grid} placeholder="auto" onChange={(e) => setGrid(e.target.value)} />

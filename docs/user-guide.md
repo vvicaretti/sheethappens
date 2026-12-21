@@ -43,8 +43,12 @@ old and new sample projects are easy to tell apart in the library.
 3. **Choose a take** on the project page: pick an audio file (WAV/MP3/…,
    up to the 200 MB upload cap). Picking a file only *stages* it — nothing
    uploads until you submit.
-4. **Set run settings** (optional): tempo (bpm, default 120) and optional
-   grid subdivision (must divide 960 — the app validates).
+4. **Set run settings** (optional). Leave BPM blank to estimate a steady tempo
+   to the nearest tenth of a beat per minute. The score shows the BPM used.
+   Short or irregular takes may fall back to 120 BPM. If the estimate sounds
+   twice or half as fast as you played, enter a tempo such as 92.75 BPM.
+   MIDI and MusicXML exports preserve fractional tempos. Grid subdivision is
+   optional and must divide 960.
 5. **Submit**. The take uploads with a progress indicator, then a run is
    created and the worker picks it up.
 6. **Watch progress** in place: the page follows the run's stages

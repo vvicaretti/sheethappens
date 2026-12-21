@@ -35,7 +35,7 @@ export function NewSheet() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [input, setInput] = useState<WizardInput | null>(() => inputFromParam(params.get("input")));
   const [file, setFile] = useState<File | null>(null);
-  const [bpm, setBpm] = useState("120");
+  const [bpm, setBpm] = useState("");
   const [grid, setGrid] = useState("");
   // first-beat override: only offered for MIDI-file
   // takes, where a pickup/lead-in before the score's beat 1 is common
@@ -122,7 +122,7 @@ export function NewSheet() {
     }
     const parsed = parseRunSettings("composition", bpm, grid);
     const parts = [`composition mode`];
-    if (parsed.ok && parsed.settings.bpm !== null) parts.push(`${parsed.settings.bpm} BPM`);
+    if (parsed.ok) parts.push(parsed.settings.bpm === null ? "automatic tempo" : `${parsed.settings.bpm} BPM`);
     if (parsed.ok && parsed.settings.gridSubdivision !== null) parts.push(`grid ${parsed.settings.gridSubdivision}`);
     return `${inputTitle}: ${parts.join(" · ")}`;
   }, [input, inputTitle, bpm, grid, firstBeat]);
@@ -236,8 +236,8 @@ export function NewSheet() {
                 Composition mode <Info concept="mode" /> — the engine transcribes the audio into a
                 written score.
               </p>
-              <label htmlFor="wizard-bpm">BPM (score tempo)</label>
-              <input id="wizard-bpm" value={bpm} onChange={(e) => setBpm(e.target.value)} />{" "}
+              <label htmlFor="wizard-bpm">Tempo (BPM, optional)</label>
+              <input id="wizard-bpm" value={bpm} placeholder="Auto-detect" inputMode="decimal" onChange={(e) => setBpm(e.target.value)} />{" "}
               <Info concept="bpm" />
               <label htmlFor="wizard-grid">Grid subdivision (optional)</label>
               <input id="wizard-grid" value={grid} placeholder="auto" onChange={(e) => setGrid(e.target.value)} />{" "}

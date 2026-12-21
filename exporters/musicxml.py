@@ -174,7 +174,7 @@ def _direction_tempo(measure_el: ET.Element, score: CanonicalScore, bpm: float |
     tempo = bpm if bpm is not None else (
         score.tempo_events[0].bpm if score.tempo_events else score.tempo_mark
     )
-    ET.SubElement(metronome, "per-minute").text = str(int(tempo))
+    ET.SubElement(metronome, "per-minute").text = str(tempo).removesuffix(".0")
 
 
 # --- node emission ----------------------------------------------------------

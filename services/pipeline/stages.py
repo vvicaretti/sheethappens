@@ -18,6 +18,7 @@ from exporters.midi import export_midi
 from exporters.musicxml import export as export_musicxml
 from services.api.config import Config
 from services.api.storage import enforce_run_retention, store_bytes
+from services.pipeline.audio_tempo import estimate_audio_bpm, estimate_audio_phase
 from services.pipeline.ffmpeg import normalise_wav, probe_media
 from services.pipeline.midi_import import parse_smf
 
@@ -175,13 +176,12 @@ def _detect(ctx: PipelineContext) -> PerformanceDocument:
     if not normalised:
         raise RuntimeError(f"detect: normalised artefact missing for run {ctx.run_id}")
     settings = ctx.settings()
-    musical = MusicalSettings(
-        # RunCreate stores explicit-null settings ("bpm": null when the caller
-        # omits it) — `get("bpm", _DEFAULT_BPM)` would NOT fall back
-        # for a present-but-None key, so default via `or`.
-        mode="composition", metre="4/4", bpm=float(settings.get("bpm") or _DEFAULT_BPM)
-    )
+    requested = settings.get("bpm")
+    musical = MusicalSettings(mode="composition", metre="4/4", bpm=requested or _DEFAULT_BPM)
     document = ctx.engine.transcribe(str(ctx.cfg.data_dir / normalised), musical)
+    if requested is None:
+        detected = estimate_audio_bpm(document.notes)
+        document = document.model_copy(update={"tempo_hint": musical.model_copy(update={"bpm": detected})})
     rel = f"projects/{ctx.run_project()}/runs/{ctx.run_id}/performance.json"
     store_bytes(ctx.cfg, rel, document.model_dump_json(by_alias=True, exclude_none=True).encode())
     ctx.record_artefact("performance", rel)
@@ -274,8 +274,35 @@ def _build_score(ctx: PipelineContext, document: PerformanceDocument) -> Canonic
         return _build_score_performance(ctx, document)
     from engines.deterministic.builder import DeterministicScoreBuilder
 
-    # same explicit-null hazard as _detect above
-    bpm = float(settings.get("bpm") or _DEFAULT_BPM)
+    bpm = settings.get("bpm")
+    if bpm is None and document.tempo_hint is not None:
+        bpm = document.tempo_hint.bpm
+    if bpm is None:
+        bpm = _DEFAULT_BPM
+        _append_warnings(ctx, ["TEMPO_UNCERTAIN No clear pulse detected. Using 120 BPM."])
+    if (
+        document.source == "audio-engine"
+        and settings.get("firstBeat") is None
+        and document.notes
+    ):
+        phase = estimate_audio_phase(document.notes, float(bpm))
+        if phase is not None:
+            origin = min(note.onset_sec for note in document.notes)
+            period = 60.0 / float(bpm)
+            phase_error = (origin - phase + period / 2) % period - period / 2
+            # A stray first attack or an upbeat can precede the dominant pulse.
+            # Keep the original placement in that case; shifting it would make
+            # later notes negative or silently redefine the pickup as beat one.
+            if abs(phase_error) <= min(0.05, period * 0.07):
+                document = document.model_copy(update={
+                    "notes": [
+                        note.model_copy(update={
+                            "onset_sec": note.onset_sec - origin,
+                            "offset_sec": note.offset_sec - origin,
+                        })
+                        for note in document.notes
+                    ]
+                })
     grid = settings.get("gridSubdivision") or 4
     builder = DeterministicScoreBuilder(grid_subdivision=int(grid))
     result = builder.build_score(

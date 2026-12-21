@@ -40,7 +40,7 @@ def export_midi(score: CanonicalScore) -> bytes:
             last = event.tick
     else:
         meta.append(mido.MetaMessage(
-            "set_tempo", tempo=mido.bpm2tempo(int(score.tempo_mark)), time=0))
+            "set_tempo", tempo=mido.bpm2tempo(score.tempo_mark), time=0))
     mid.tracks.append(meta)
 
     for staff in (1, 2):

@@ -162,3 +162,8 @@ def test_tempo_events_cannot_repeat_a_tick():
     ]
     with pytest.raises(ValidationError, match="strictly increasing"):
         CanonicalScore.model_validate(base)
+
+
+def test_fractional_fixed_tempo():
+    score = make_score().model_copy(update={"tempo_mark": 92.75})
+    assert _tempo_events_with_ticks(export_midi(score)) == [(0, mido.bpm2tempo(92.75))]

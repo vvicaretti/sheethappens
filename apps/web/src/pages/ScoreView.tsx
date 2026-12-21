@@ -139,6 +139,7 @@ export default function ScoreView({
   const tempoMapRef = useRef<TempoMapArtefact | null>(null);
   const tempoModeRef = useRef<"auto" | "fixed">("auto");
   const [tempoMode, setTempoMode] = useState<"auto" | "fixed">("auto");
+  const [audioTempo, setAudioTempo] = useState<string | null>(null);
   const [tempoLine, setTempoLine] = useState<{ ok: boolean; reason: string | null } | null>(null);
   const [status, setStatus] = useState("loading artefacts…");
   const [playing, setPlaying] = useState(false); // read: disables #play-score
@@ -260,7 +261,14 @@ export default function ScoreView({
         setEditError(null);
         const perfDoc = JSON.parse(new TextDecoder().decode(perf)) as {
           notes: PerformanceNoteTimes[];
+          tempoHint?: { bpm?: number };
         };
+        if (!midiSourced) {
+          const fallback = perfDoc.tempoHint?.bpm == null;
+          setAudioTempo(fallback
+            ? `No clear beat detected. Using ${canonical.tempoMark} BPM.`
+            : `Score tempo: ${canonical.tempoMark} BPM`);
+        }
         // Audio playback source for audio runs: the pipeline's `normalised`
         // artefact — _normalise always decodes to WAV PCM16 44.1 kHz mono
         // (services/pipeline/ffmpeg.py), so the timeline matches the original
@@ -929,6 +937,7 @@ export default function ScoreView({
             no paired audio take — original playback is unavailable for this MIDI-only run
           </p>
         ) : null}
+        {!midiSourced && audioTempo && <p role="note">{audioTempo}</p>}
         {tempoLine ? (
           <p id="tempo-mode" role="note">
             {tempoLine.ok ? (

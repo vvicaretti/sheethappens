@@ -23,7 +23,7 @@ CHECKSUM = "ab" * 32
 COMPOSITION_90 = MusicalSettings(mode="composition", metre="4/4", bpm=90)
 
 
-def build_xml(notes):
+def build_xml(notes, settings=COMPOSITION_90):
     doc = PerformanceDocument(
         asset=Asset(
             asset_id="as_x",
@@ -32,7 +32,7 @@ def build_xml(notes):
             channels=2,
             sample_rate=48000,
         ),
-        tempo_hint=COMPOSITION_90,
+        tempo_hint=settings,
         notes=[
             PerformanceNote(
                 id=f"pn_{i:010d}", pitch=p, onset_sec=on, offset_sec=off, velocity=90
@@ -40,7 +40,7 @@ def build_xml(notes):
             for i, (p, on, off) in enumerate(notes)
         ],
     )
-    result = DeterministicScoreBuilder().build_score(doc, COMPOSITION_90)
+    result = DeterministicScoreBuilder().build_score(doc, settings)
     return export(result.score)
 
 
@@ -328,3 +328,9 @@ def test_composition_score_keeps_the_single_tempo_mark_direction():
         for d in root.iter("direction")
     ]
     assert per_minutes == ["90"]
+
+
+def test_fractional_tempo_preserves_manual_precision():
+    settings = COMPOSITION_90.model_copy(update={"bpm": 112.4375})
+    root = ET.fromstring(build_xml([(60, 0.0, 0.5)], settings))
+    assert root.findtext(".//metronome/per-minute") == "112.4375"

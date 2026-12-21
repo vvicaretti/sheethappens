@@ -54,3 +54,61 @@ jobs:
         with:
           name: licence-report
           path: dist/
+
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [test, web, licence-gate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # A maintainer seeds the first version tag after the initial public
+          # push. Subsequent releases are created only after all CI gates pass.
+          BASE_TAG=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+          if [ -z "$BASE_TAG" ]; then
+            echo "No baseline version tag yet; skipping automatic release."
+            exit 0
+          fi
+          BASE="${BASE_TAG#v}"
+
+          git log --no-merges --pretty=%B "$BASE_TAG..HEAD" > /tmp/commits.txt
+          BUMP="patch"
+          if grep -Eq '^(feat|fix|refactor|perf|chore|docs)(\([^)]*\))?!:' /tmp/commits.txt \
+             || grep -Eq '^major:' /tmp/commits.txt \
+             || grep -q 'BREAKING CHANGE:' /tmp/commits.txt; then
+            BUMP="major"
+          elif grep -Eq '^feat(\([^)]*\))?:' /tmp/commits.txt \
+             || grep -Eq '^minor:' /tmp/commits.txt; then
+            BUMP="minor"
+          fi
+          echo "Base: $BASE_TAG — bump: $BUMP"
+
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+          case "$BUMP" in
+            major) MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR+1)); PATCH=0 ;;
+            patch) PATCH=$((PATCH+1)) ;;
+          esac
+          TAG="v$MAJOR.$MINOR.$PATCH"
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, skipping"
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes \
+            --latest

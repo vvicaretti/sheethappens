@@ -3,7 +3,7 @@ export const CONCEPTS: Record<string, string> = {
   project: "A project holds your original takes and every run made from them.",
   run: "A run is one transcription attempt: the engine reads a take and produces a score.",
   engine: "The engine is the transcription model that turns audio or MIDI into notes.",
-  bpm: "Beats per minute — the tempo the score is written in.",
+  bpm: "Leave blank to estimate a steady tempo from the recording. Enter a BPM to set it yourself.",
   mode: "Composition writes a score from audio. Performance transcribes a MIDI take you played.",
   warning: "A warning flags a spot the engine was unsure about — worth a look, not necessarily wrong.",
   provenance: "Provenance links every note in the score back to the exact moment in your take.",

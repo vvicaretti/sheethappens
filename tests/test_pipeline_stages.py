@@ -10,6 +10,7 @@ from services.api.config import Config
 from services.pipeline.stages import (
     STAGE_ORDER,
     PipelineContext,
+    _build_score,
     run_stage,
 )
 
@@ -145,6 +146,9 @@ def test_null_bpm_and_grid_settings_fall_back_to_defaults(cfg):
     run_stage(ctx, "detect")
     run_stage(ctx, "build_score")
     assert engine.seen_bpm == 120
+    assert ctx.score.tempo_mark == 120
+    manifest = json.loads((cfg.data_dir / "projects/p_1/runs/r_1/manifest.json").read_text())
+    assert any(w.startswith("TEMPO_UNCERTAIN") for w in manifest["warnings"])
     # the score built with null settings matches an explicitly-defaulted run
     explicit = make_context(cfg, CapturingEngine(),
                             settings_json='{"bpm": 120, "gridSubdivision": 4}')
@@ -203,3 +207,68 @@ def test_builder_warnings_reach_manifest(cfg):
     ).fetchone()["rel_path"]
     manifest = json.loads((cfg.data_dir / manifest_rel).read_text())
     assert any("DURATION_CLAMPED_AT_BARLINE" in w for w in manifest["warnings"])
+
+
+@requires_ffmpeg
+@pytest.mark.parametrize("requested,expected", [(None, 89.9), (92.75, 92.75)])
+def test_fractional_tempo_survives_detection_retry(cfg, monkeypatch, requested, expected):
+    calls = []
+
+    def estimate(notes):
+        calls.append(len(notes))
+        return 89.9
+
+    monkeypatch.setattr("services.pipeline.stages.estimate_audio_bpm", estimate)
+    engine = FakeEngine()
+    ctx = make_context(cfg, engine, settings_json=json.dumps({"bpm": requested}))
+    for stage in ("probe", "normalise", "detect", "detect", "build_score"):
+        run_stage(ctx, stage)
+    assert engine.calls == 1
+    assert calls == ([3] if requested is None else [])
+    assert ctx.score.tempo_mark == expected
+
+
+def test_delayed_audio_alignment_matches_notation_and_preserves_performance(cfg):
+    ctx = make_context(cfg, FakeEngine(), settings_json='{"bpm": 89.9}')
+    period = 60 / 89.9
+
+    def phrase(delay):
+        base = make_perf(bpm=89.9)
+        notes = [
+            PerformanceNote(
+                id=f"pn_{i:010d}", pitch=60 + i % 5,
+                onset_sec=delay + i * period,
+                offset_sec=delay + i * period + 0.2,
+                velocity=90, confidence=0.9,
+            )
+            for i in range(24)
+        ]
+        return base.model_copy(update={"notes": notes})
+
+    immediate = phrase(0)
+    delayed = phrase(1.7)
+    original_times = [note.onset_sec for note in delayed.notes]
+    first = _build_score(ctx, immediate)
+    second = _build_score(ctx, delayed)
+    summary = lambda score: [
+        (n.onset_tick, n.duration_ticks, n.source_performance_note_ids)
+        for n in score.notes
+    ]
+    assert summary(first) == summary(second)
+    assert [note.onset_sec for note in delayed.notes] == original_times
+    assert second.notes[0].source_performance_note_ids == [delayed.notes[0].id]
+
+
+def test_stray_early_audio_attack_prevents_automatic_shift(cfg):
+    ctx = make_context(cfg, FakeEngine(), settings_json='{"bpm": 120}')
+    doc = make_perf()
+    notes = [
+        PerformanceNote(
+            id=f"pn_{i:010d}", pitch=60 + i % 3,
+            onset_sec=t, offset_sec=t + 0.2, velocity=90, confidence=0.9,
+        )
+        for i, t in enumerate([0.1, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0])
+    ]
+    score = _build_score(ctx, doc.model_copy(update={"notes": notes}))
+    assert score.notes[0].onset_tick == 240
+    assert score.notes[1].onset_tick == 1920  # later notes retain the capture offset
