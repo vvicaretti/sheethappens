@@ -1,3 +1,5 @@
+---
+---
 <!doctype html>
 <html lang="en">
   <head>
@@ -6,16 +8,16 @@
     <meta name="theme-color" content="#fbf8f2">
     <meta name="description" content="Turn a solo piano performance into editable sheet music on your own computer.">
     <title>sheethappens — You play. We write.</title>
-    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="{{ '/assets/logo.svg' | relative_url }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="#top" aria-label="sheethappens home">
-        <img src="assets/logo.svg" alt="sheethappens" width="206" height="42">
+        <img src="{{ '/assets/logo.svg' | relative_url }}" alt="sheethappens" width="206" height="42">
       </a>
       <nav aria-label="Main navigation">
-        <a href="https://github.com/vvicaretti/sheethappens/blob/main/docs/user-guide.md">User guide</a>
+        <a href="{{ '/user-guide.html' | relative_url }}">User guide</a>
         <a href="https://github.com/vvicaretti/sheethappens">GitHub</a>
       </nav>
     </header>
@@ -27,7 +29,7 @@
         <p class="intro">Turn a solo piano recording or MIDI take into an editable grand-staff score, then review and export it on your own computer.</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/vvicaretti/sheethappens#get-started">Get started</a>
-          <a class="button secondary" href="https://github.com/vvicaretti/sheethappens/blob/main/docs/user-guide.md">Read the user guide</a>
+          <a class="button secondary" href="{{ '/user-guide.html' | relative_url }}">Read the user guide</a>
         </div>
         <p class="local-note">Audio and project data stay on your computer. This site is documentation; it does not host the app.</p>
       </section>

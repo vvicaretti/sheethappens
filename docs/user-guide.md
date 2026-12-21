@@ -6,7 +6,7 @@ grand-staff score you can correct while listening and export as MusicXML,
 MIDI, and (when MuseScore is installed in the API environment) PDF. It is a local,
 single-user app: audio processing runs locally. Initial setup may download dependencies.
 
-For development setup, see the [README](../README.md).
+For development setup, see the [README](https://github.com/vvicaretti/sheethappens#development).
 
 ## Before you start
 
@@ -168,7 +168,7 @@ uv run python -m scripts.restore --backup backups/sheethappens.tar.gz --data-dir
 The backup is safe against live writers (sqlite3 backup API snapshot +
 checksummed files); restore verifies every checksum before writing anything
 and refuses a non-empty target without `--force`. Full procedure:
-[Backup and restore](backup-restore.md).
+[Backup and restore](https://github.com/vvicaretti/sheethappens/blob/main/docs/backup-restore.md).
 
 ## Known limitations
 

@@ -1,0 +1,8 @@
+title: sheethappens
+url: https://vvicaretti.github.io
+baseurl: /sheethappens
+defaults:
+  - scope:
+      path: user-guide.md
+    values:
+      layout: guide
