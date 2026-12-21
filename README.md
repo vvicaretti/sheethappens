@@ -8,7 +8,10 @@
 
   [Website](https://vvicaretti.github.io/sheethappens/) · [Get started](#get-started) · [User guide](https://vvicaretti.github.io/sheethappens/user-guide.html) · [Backup and restore](docs/backup-restore.md) · [Credits](#powered-by)
 
-  <img src="apps/web/public/brand/hero/hero-transcription-768.webp" alt="A piano recording turned into notation" width="620">
+  <img src="docs/screenshots/landing-light.png#gh-light-mode-only" alt="Landing page in the light theme" width="920">
+  <img src="docs/screenshots/landing-dark.png#gh-dark-mode-only" alt="Landing page in the dark theme" width="920">
+
+  *Desktop landing page · light and dark themes*
 </div>
 
 ## Get started
