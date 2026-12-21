@@ -181,6 +181,11 @@ def _detect(ctx: PipelineContext) -> PerformanceDocument:
     document = ctx.engine.transcribe(str(ctx.cfg.data_dir / normalised), musical)
     if requested is None:
         detected = estimate_audio_bpm(document.notes)
+        if detected is None:
+            detected = musical.bpm
+            _append_warnings(ctx, [
+                "TEMPO_UNCERTAIN No clear pulse detected. Using 120 BPM."
+            ])
         document = document.model_copy(update={"tempo_hint": musical.model_copy(update={"bpm": detected})})
     rel = f"projects/{ctx.run_project()}/runs/{ctx.run_id}/performance.json"
     store_bytes(ctx.cfg, rel, document.model_dump_json(by_alias=True, exclude_none=True).encode())

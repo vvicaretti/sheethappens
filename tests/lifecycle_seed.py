@@ -161,5 +161,7 @@ def all_db_state(cfg: Config) -> dict[str, list[dict]]:
 
 def data_dir_files(cfg: Config) -> list[str]:
     return sorted(
-        str(p.relative_to(cfg.data_dir)) for p in cfg.data_dir.rglob("*") if p.is_file()
+        str(p.relative_to(cfg.data_dir))
+        for p in cfg.data_dir.rglob("*")
+        if p.is_file() and not p.name.endswith(("-wal", "-shm"))
     )
