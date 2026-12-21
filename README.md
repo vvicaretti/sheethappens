@@ -6,7 +6,7 @@
 
   Turn a piano performance into editable sheet music on your own computer.
 
-  [Get started](#get-started) · [User guide](docs/user-guide.md) · [Backup and restore](docs/backup-restore.md) · [Credits](#powered-by)
+  [Website](https://vvicaretti.github.io/sheethappens/) · [Get started](#get-started) · [User guide](docs/user-guide.md) · [Backup and restore](docs/backup-restore.md) · [Credits](#powered-by)
 
   <img src="apps/web/public/brand/hero/hero-transcription-768.webp" alt="A piano recording turned into notation" width="620">
 </div>
