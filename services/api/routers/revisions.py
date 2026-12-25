@@ -77,6 +77,11 @@ class RevisionCreate(BaseModel):
     )
 
 
+class RevisionRename(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(max_length=100)
+
+
 class RevisionOut(BaseModel):
     id: str
     runId: str
@@ -85,6 +90,7 @@ class RevisionOut(BaseModel):
     baseVersion: int
     schemaVersion: str
     createdAt: str
+    name: str | None = None
 
 
 class RevisionDetail(RevisionOut):
@@ -100,6 +106,7 @@ def _public(row: sqlite3.Row) -> RevisionOut:
         baseVersion=row["base_version"],
         schemaVersion=row["schema_version"],
         createdAt=row["created_at"],
+        name=row["name"],
     )
 
 
@@ -293,6 +300,17 @@ def router(cfg: Config) -> APIRouter:
             **_public(row).model_dump(),
             canonical=json.loads(row["canonical_json"]),
         )
+
+    @r.patch("/runs/{run_id}/revisions/{revision_id}", response_model=RevisionOut)
+    def rename_revision(run_id: str, revision_id: str, body: RevisionRename) -> RevisionOut:
+        with connect(cfg) as conn:
+            row = conn.execute(
+                "UPDATE score_revisions SET name = ? WHERE run_id = ? AND id = ? RETURNING *",
+                (body.name.strip() or None, run_id, revision_id),
+            ).fetchall()
+        if not row:
+            raise ProblemError(404, "NOT_FOUND", "revision not found")
+        return _public(row[0])
 
     @r.get("/runs/{run_id}/revisions/{revision_id}/document")
     def revision_document(run_id: str, revision_id: str) -> Response:
