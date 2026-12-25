@@ -190,6 +190,15 @@ export class SheethappensApi {
     return this.unwrap<RevisionDetail>(r);
   }
 
+  async importMusicXml(runId: string, parentId: string, file: File): Promise<Revision> {
+    const response = await fetch(`${this.base}/api/v1/runs/${runId}/revisions/${parentId}/musicxml`, {
+      method: "POST",
+      headers: { "Content-Type": "application/vnd.recordare.musicxml+xml" },
+      body: file,
+    });
+    return this.unwrap<Revision>(response);
+  }
+
   async renameRevision(runId: string, revisionId: string, name: string): Promise<Revision> {
     const response = await fetch(`${this.base}/api/v1/runs/${runId}/revisions/${revisionId}`, {
       method: "PATCH",

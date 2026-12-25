@@ -145,6 +145,8 @@ export default function ScoreView({
   const [playing, setPlaying] = useState(false); // read: disables #play-score
   const [sourceIds, setSourceIds] = useState<string[]>([]);
   const [selection, setSelection] = useState<SelectionState | null>(null);
+  const importBusy = useRef(false);
+  const [importStatus, setImportStatus] = useState("");
   const [downloadBusy, setDownloadBusy] = useState<ExportKind | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   // PDF export is capability-gated: the Download PDF
@@ -661,7 +663,7 @@ export default function ScoreView({
   const applyOps = (batch: EditOp[]) => {
     const session = sessionRef.current;
     const mdoc = mdocRef.current;
-    if (!session || !mdoc || batch.length === 0) return;
+    if (importBusy.current || !session || !mdoc || batch.length === 0) return;
     try {
       // one batch = one atomic history transaction = one undo step
       session.history.edit(batch[0]!.type, () => {
@@ -852,6 +854,27 @@ export default function ScoreView({
     };
   }, [api]);
 
+  const importScore = async (file: File) => {
+    const parent = currentRevisionRef.current;
+    if (!parent || saveBusyRef.current || staleRef.current || trackerRef.current.dirtyCount) return;
+
+    importBusy.current = true;
+    saveBusyRef.current = true;
+    setSaveBusy(true);
+    setImportStatus("Importing MusicXML…");
+    try {
+      await api.importMusicXml(runId, parent.id, file);
+      setImportStatus("MuseScore import saved as a new revision.");
+      setEpoch((epoch) => epoch + 1);
+    } catch (error) {
+      setImportStatus(error instanceof ApiProblem ? error.body.message : String(error));
+    } finally {
+      importBusy.current = false;
+      saveBusyRef.current = false;
+      setSaveBusy(false);
+    }
+  };
+
   const doDownload = (kind: ExportKind) => {
     setDownloadBusy(kind);
     setDownloadError(null);
@@ -979,6 +1002,25 @@ export default function ScoreView({
           </button>
         ))}
         {downloadError ? <p role="alert">download failed: {downloadError}</p> : null}
+      </section>
+      <section aria-labelledby="import-score-heading">
+        <h2 id="import-score-heading">Import MuseScore edits</h2>
+        <p>Export your edited piano score from MuseScore as uncompressed MusicXML (.musicxml or .xml).
+          Importing creates a new revision. The original recording stays attached, and imported notes
+          have no automatic link to excerpts of that recording.</p>
+        <p>Sheet Happens recreates the notation from the imported notes. MuseScore layout and markings
+          are omitted. The importer supports one voice per staff and a fixed key and time signature.
+          Ties and grace notes are unsupported.</p>
+        <label htmlFor="import-score-file">Choose MusicXML</label>{" "}
+        <input id="import-score-file" type="file" accept=".musicxml,.xml"
+          disabled={!currentRevision || saveBusy || stale || dirtyCount > 0}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void importScore(file);
+          }}
+        />
+        {importStatus ? <p role="status">{importStatus}</p> : null}
       </section>
       <section aria-label="provenance">
         <p id="provenance">

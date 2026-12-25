@@ -16,10 +16,12 @@ import hashlib
 import json
 import sqlite3
 import uuid
+import xml.etree.ElementTree as ET
 from typing import Any
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 
 from engines.score import CanonicalScore
 from exporters.midi import export_midi
@@ -32,6 +34,7 @@ from services.api.edits import (
     parse_operations,
 )
 from services.api.errors import ProblemError
+from services.api.musicxml_import import import_musicxml
 from services.api.routers.runs import _run_row
 from services.api.storage import artefact_path
 
@@ -300,6 +303,38 @@ def router(cfg: Config) -> APIRouter:
             **_public(row).model_dump(),
             canonical=json.loads(row["canonical_json"]),
         )
+
+    @r.post("/runs/{run_id}/revisions/{parent_id}/musicxml", status_code=201,
+            response_model=RevisionOut)
+    async def upload_musicxml(run_id: str, parent_id: str, request: Request) -> RevisionOut:
+        parent = await run_in_threadpool(_revision, cfg, run_id, parent_id)
+        payload = bytearray()
+        async for chunk in request.stream():
+            if len(payload) + len(chunk) > min(cfg.max_upload_mb, 5) * 1024 * 1024:
+                raise ProblemError(413, "AUDIO_LIMIT_EXCEEDED", "MusicXML exceeds the upload limit")
+            payload.extend(chunk)
+        return await run_in_threadpool(save_import, run_id, parent, bytes(payload))
+
+    def save_import(run_id: str, parent: sqlite3.Row, payload: bytes) -> RevisionOut:
+        previous = CanonicalScore.model_validate_json(parent["canonical_json"])
+        try:
+            score = import_musicxml(payload, previous)
+        except (ValueError, ET.ParseError, OverflowError, ZeroDivisionError) as exc:
+            raise ProblemError(422, "VALIDATION_FAILED", f"Could not import MusicXML: {exc}") from exc
+        with connect(cfg) as conn:
+            rows = conn.execute(
+                "INSERT INTO score_revisions (id, run_id, parent_revision_id, kind,"
+                " canonical_json, base_version, schema_version, name)"
+                " SELECT ?, run_id, id, 'edit', ?, base_version + 1, schema_version, ?"
+                " FROM score_revisions WHERE id = ? AND run_id = ?"
+                " AND base_version = (SELECT MAX(base_version) FROM score_revisions WHERE run_id = ?)"
+                " RETURNING *",
+                (_revision_id(), score.model_dump_json(by_alias=True), "MuseScore import",
+                 parent["id"], run_id, run_id),
+            ).fetchall()
+        if not rows:
+            raise ProblemError(409, "REVISION_CONFLICT", "Reload the latest revision before importing.")
+        return _public(rows[0])
 
     @r.patch("/runs/{run_id}/revisions/{revision_id}", response_model=RevisionOut)
     def rename_revision(run_id: str, revision_id: str, body: RevisionRename) -> RevisionOut:
