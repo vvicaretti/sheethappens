@@ -14,7 +14,7 @@ import { parseRunSettings } from "./runSettings";
 const api = new SheethappensApi();
 
 const INPUT_CHOICES = [
-  { key: "audio", title: "Audio file", detail: "Choose an existing recording, such as WAV, MP3 or a downloaded WebM take." },
+  { key: "audio", title: "Audio file", detail: "Choose an existing recording (WAV, MP3, WebM, and more)." },
   { key: "mic", title: "Microphone", detail: "Record a piano performance in the browser." },
   { key: "midi", title: "MIDI file", detail: "Use recorded note and timing data from a .mid/.midi file." },
   { key: "keyboard", title: "MIDI keyboard", detail: "Capture notes from a connected instrument." },
