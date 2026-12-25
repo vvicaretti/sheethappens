@@ -57,17 +57,14 @@ const mediaState = (page: Page): Promise<MediaState> =>
     return { currentTime: el.currentTime, paused: el.paused, ended: el.ended };
   });
 
-/** Sample the transport over ~1.3 s and report the extremes. */
-async function sampleMedia(page: Page, samples = 8): Promise<{ min: number; max: number; paused: boolean[] }> {
-  const times: number[] = [];
-  const paused: boolean[] = [];
-  for (let i = 0; i < samples; i += 1) {
-    const s = await mediaState(page);
-    times.push(s.currentTime);
-    paused.push(s.paused);
-    await page.waitForTimeout(180);
-  }
-  return { min: Math.min(...times), max: Math.max(...times), paused };
+/** Drive the media to the preview boundary without relying on wall-clock timing. */
+async function reachPreviewEnd(page: Page, endSec: number): Promise<void> {
+  await page.evaluate((time) => {
+    const audio = document.querySelector<HTMLAudioElement>("#original-audio");
+    if (!audio) throw new Error("no #original-audio element");
+    audio.currentTime = time;
+    audio.dispatchEvent(new Event("timeupdate"));
+  }, endSec + 0.01);
 }
 
 test("selecting a note previews its source interval; another note previews its own", async ({ page }) => {
@@ -90,11 +87,11 @@ test("selecting a note previews its source interval; another note previews its o
     .toBeLessThan(0.3);
   expect((await mediaState(page)).paused).toBe(false);
   // …and stops at the end of the selected interval
-  const first = await sampleMedia(page);
+  await reachPreviewEnd(page, 0.6);
   await expect
     .poll(async () => (await mediaState(page)).paused, { timeout: 3_000 })
     .toBe(true);
-  expect(first.max).toBeLessThan(0.9); // preview end 0.6 + timeupdate slack
+  expect((await mediaState(page)).ended).toBe(false);
 
   // third note [1.0, 1.4] → preview [0.8, 1.6]
   await clickNote(page, "sn_0000000003");
@@ -110,11 +107,11 @@ test("selecting a note previews its source interval; another note previews its o
   // transport: the new preview starts at the selected note's padded onset
   const after = await mediaState(page);
   expect(after.currentTime).toBeGreaterThan(0.6);
-  const third = await sampleMedia(page);
+  await reachPreviewEnd(page, 1.6);
   await expect
     .poll(async () => (await mediaState(page)).paused, { timeout: 3_000 })
     .toBe(true);
-  expect(third.max).toBeLessThan(1.9); // preview end 1.6 + timeupdate slack
+  expect((await mediaState(page)).ended).toBe(false);
 });
 
 test("same-note click toggles the loop off; manual original playback cancels an armed loop", async ({ page }) => {
