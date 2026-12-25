@@ -24,9 +24,9 @@ export interface ProvenanceMedia {
 }
 
 export type SelectionState =
-  /** A mapped note: looping the padded source interval. */
+  /** A mapped note: previewing the padded source interval. */
   | { kind: "loop"; noteId: string; loopWindow: SourceInterval; message: string }
-  /** Selected but not loopable: unmapped note or interval outside media bounds. */
+  /** Selected without a playable preview: unmapped note or interval outside media bounds. */
   | { kind: "notice"; noteId: string; loopWindow: null; message: string }
   /** Loop ended by a same-note toggle or manual playback. */
   | { kind: "idle"; noteId: null; loopWindow: null; message: string };
@@ -67,7 +67,7 @@ function roundMs(sec: number): number {
 }
 
 /**
- * Drives one managed original-audio element: selection replaces the loop,
+ * Drives one managed original-audio element: selection replaces the preview,
  * a same-note click toggles it off, and manual playback cancels it (user
  * wins). Never seeks into an invented interval — a selection is deferred
  * until media metadata provides the real duration to clamp against.
@@ -76,7 +76,7 @@ export class ProvenanceLoopController {
   private readonly media: ProvenanceMedia;
   private readonly onState: (state: SelectionState) => void;
   private state: SelectionState | null = null;
-  private rewinder: (() => void) | null = null;
+  private previewEndListener: (() => void) | null = null;
   private deferredApply: (() => void) | null = null;
 
   constructor(media: ProvenanceMedia, onState: (state: SelectionState) => void) {
@@ -88,12 +88,13 @@ export class ProvenanceLoopController {
     return this.state;
   }
 
-  /** Selecting a note replaces any previous selection/loop. */
+  /** Selecting a note replaces any previous selection/preview. */
   select(
     noteId: string,
     sourceIds: readonly string[],
     perfNotesById: ReadonlyMap<string, PerformanceNoteTimes>,
   ): void {
+    if (this.previewEndListener) this.media.pause();
     this.detach();
     if (sourceIds.length === 0) {
       this.commit({
@@ -125,21 +126,21 @@ export class ProvenanceLoopController {
     this.applyWindow(noteId, sourceIds, perfNotesById);
   }
 
-  /** Same-note click: loop off (and pause — the loop was the playback). */
+  /** Same-note click: stop the preview and clear the selection. */
   clearLoop(): void {
     this.detach();
     this.media.pause();
-    this.commit({ kind: "idle", noteId: null, loopWindow: null, message: "loop: off" });
+    this.commit({ kind: "idle", noteId: null, loopWindow: null, message: "Preview stopped" });
   }
 
-  /** Manual original playback cancels the loop without touching the transport. */
+  /** Manual original playback cancels the preview without touching the transport. */
   manualPlayback(): void {
     this.detach();
     this.commit({
       kind: "idle",
       noteId: null,
       loopWindow: null,
-      message: "loop: off (manual playback)",
+      message: "Playing original recording",
     });
   }
 
@@ -168,28 +169,29 @@ export class ProvenanceLoopController {
       });
       return;
     }
-    const rewind = () => {
-      if (this.rewinder !== rewind) return;
+    const stopAtEnd = () => {
+      if (this.previewEndListener !== stopAtEnd) return;
       if (this.media.currentTime >= loopWindow.endSec) {
-        this.media.currentTime = loopWindow.startSec;
+        this.detach();
+        this.media.pause();
       }
     };
-    this.rewinder = rewind;
-    this.media.addEventListener("timeupdate", rewind);
+    this.previewEndListener = stopAtEnd;
+    this.media.addEventListener("timeupdate", stopAtEnd);
     this.media.currentTime = loopWindow.startSec;
     void this.media.play();
     this.commit({
       kind: "loop",
       noteId,
       loopWindow,
-      message: `loop: ${sourceIds.join(", ")} ${formatSec(loopWindow.startSec)}–${formatSec(loopWindow.endSec)}`,
+      message: `Source preview · ${formatSec(loopWindow.startSec)}–${formatSec(loopWindow.endSec)} s`,
     });
   }
 
   private detach(): void {
-    if (this.rewinder) {
-      this.media.removeEventListener("timeupdate", this.rewinder);
-      this.rewinder = null;
+    if (this.previewEndListener) {
+      this.media.removeEventListener("timeupdate", this.previewEndListener);
+      this.previewEndListener = null;
     }
     if (this.deferredApply) {
       this.media.removeEventListener("loadedmetadata", this.deferredApply);

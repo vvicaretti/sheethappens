@@ -71,13 +71,13 @@ test("selecting a note seeks to the padded loop start and loops; another note re
 
   // first note [0.0, 0.4] → padded/clamped window [0, 0.6]
   await clickNote(page, "sn_0000000001");
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000000 0.00–0.60", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 0.00–0.60 s", {
     timeout: 5_000,
   });
   expect(await hookState(page)).toEqual({
     selectedNoteId: "sn_0000000001",
     loopWindow: { startSec: 0, endSec: 0.6 },
-    message: "loop: pn_0000000000 0.00–0.60",
+    message: "Source preview · 0.00–0.60 s",
   });
 
   // transport: seeked to the loop start and playing…
@@ -98,13 +98,13 @@ test("selecting a note seeks to the padded loop start and loops; another note re
 
   // third note [1.0, 1.4] → window [0.8, 1.6]: re-seek replaces the loop
   await clickNote(page, "sn_0000000003");
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000002 0.80–1.60", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 0.80–1.60 s", {
     timeout: 5_000,
   });
   expect(await hookState(page)).toEqual({
     selectedNoteId: "sn_0000000003",
     loopWindow: { startSec: 0.8, endSec: 1.6 },
-    message: "loop: pn_0000000002 0.80–1.60",
+    message: "Source preview · 0.80–1.60 s",
   });
 
   // transport: the re-seek landed at the new window's start (a jump up from
@@ -121,7 +121,7 @@ test("same-note click toggles the loop off; manual original playback cancels an 
 
   // second note [0.5, 0.9] → window [0.3, 1.1]
   await clickNote(page, "sn_0000000002");
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000001 0.30–1.10", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 0.30–1.10 s", {
     timeout: 5_000,
   });
   // poll, never single-read: a pending play() request leaves paused=true
@@ -134,11 +134,11 @@ test("same-note click toggles the loop off; manual original playback cancels an 
 
   // same note again → loop off, media pauses
   await clickNote(page, "sn_0000000002");
-  await expect(page.locator("#provenance")).toContainText("loop: off", { timeout: 5_000 });
+  await expect(page.locator("#provenance")).toContainText("Preview stopped", { timeout: 5_000 });
   expect(await hookState(page)).toEqual({
     selectedNoteId: null,
     loopWindow: null,
-    message: "loop: off",
+    message: "Preview stopped",
   });
   await expect
     .poll(async () => (await mediaState(page)).paused, { timeout: 3_000 })
@@ -146,17 +146,17 @@ test("same-note click toggles the loop off; manual original playback cancels an 
 
   // arm the loop again, then manual original playback cancels it (user wins)
   await clickNote(page, "sn_0000000002");
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000001 0.30–1.10", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 0.30–1.10 s", {
     timeout: 5_000,
   });
   await page.locator("#play-original").click();
-  await expect(page.locator("#provenance")).toContainText("loop: off (manual playback)", {
+  await expect(page.locator("#provenance")).toContainText("Playing original recording", {
     timeout: 5_000,
   });
   expect(await hookState(page)).toEqual({
     selectedNoteId: null,
     loopWindow: null,
-    message: "loop: off (manual playback)",
+    message: "Playing original recording",
   });
 
   // transport: manual playback keeps the media running — the cancel never

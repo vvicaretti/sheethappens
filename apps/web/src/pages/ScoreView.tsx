@@ -402,7 +402,8 @@ export default function ScoreView({
             return; // no loop toggle while building a gesture
           }
           if (selectedRef.current?.id === noteId) {
-            controller.clearLoop(); // same note again toggles the loop off
+            controller.clearLoop();
+            setInspectorNoteId(null);
             unhighlight();
             multiRef.current = new Map(); // deselected: gesture set resets
             setMultiIds([]);
@@ -426,7 +427,7 @@ export default function ScoreView({
               kind: "notice",
               noteId,
               loopWindow: null,
-              message: "no paired audio take — source loop unavailable for this MIDI-only run",
+              message: "No paired audio is available to preview this note.",
             };
             selectionRef.current = notice;
             setSelection(notice);

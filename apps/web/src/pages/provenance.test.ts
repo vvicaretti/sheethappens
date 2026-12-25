@@ -113,7 +113,7 @@ describe("sourceInterval", () => {
 });
 
 describe("ProvenanceLoopController", () => {
-  it("selecting a mapped note seeks to the padded loop start, plays, and arms the rewind", () => {
+  it("selecting a mapped note plays the padded source interval once", () => {
     const media = new FakeMedia();
     media.currentTime = 1.8; // somewhere else in the media
     const { controller, states } = controllerWith(media);
@@ -127,12 +127,13 @@ describe("ProvenanceLoopController", () => {
       kind: "loop",
       noteId: "sn_0000000001",
       loopWindow: { startSec: 0.0, endSec: 0.6 },
-      message: "loop: pn_0000000000 0.00–0.60",
+      message: "Source preview · 0.00–0.60 s",
     });
 
     media.currentTime = 0.61; // playback reached the loop end…
     media.emit("timeupdate");
-    expect(media.currentTime).toBe(0.0); // …and rewound to the loop start
+    expect(media.currentTime).toBe(0.61);
+    expect(media.paused).toBe(true);
   });
 
   it("re-seeks and replaces the loop when another note is selected", () => {
@@ -167,7 +168,7 @@ describe("ProvenanceLoopController", () => {
       kind: "idle",
       noteId: null,
       loopWindow: null,
-      message: "loop: off",
+      message: "Preview stopped",
     });
     media.currentTime = 5.0;
     media.emit("timeupdate");
