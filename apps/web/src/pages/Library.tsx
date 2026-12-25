@@ -1,10 +1,9 @@
 import { WarningSummary } from "./WarningSummary";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { SheethappensApi, type Run } from "../api/client";
+import { type Run } from "../api/client";
+import { runtime as api } from "../runtime";
 import { effectiveRunStatus, loadRunCache, saveRunCache, type RunCache } from "./runCache";
-
-const api = new SheethappensApi();
 interface ProjectRow { id: string; title: string | null; createdAt: string; updatedAt: string }
 interface SheetCard { run: Run; projectTitle: string | null; warnings: string[] | null; sourceFile: string | null }
 
@@ -80,7 +79,7 @@ export function Library() {
           const assetId = run.midiAssetId ?? run.assetId;
           return <article className="sheet-card" key={run.id}>
             <p className="card-title"><Link to={`/sheets/${run.id}`}>{projectTitle || run.id}</Link></p>
-            <p className="card-lineage">from {sourceFile ?? (run.midiAssetId ? "a MIDI take" : "an audio take")} in project <Link to={`/projects/${run.projectId}`}>{projectTitle || run.projectId}</Link>{assetId ? <> · <a href={`/api/v1/assets/${assetId}/content`} className="meta-link" download>original file</a></> : null}</p>
+            <p className="card-lineage">from {sourceFile ?? (run.midiAssetId ? "a MIDI take" : "an audio take")} in project <Link to={`/projects/${run.projectId}`}>{projectTitle || run.projectId}</Link>{assetId ? <> · <a href={api.assetContentUrl(assetId)} className="meta-link" download>original file</a></> : null}</p>
             <p className="card-meta"><span>{fmtDate(run.createdAt)}</span>{run.engine.name ? <span className="badge">{run.engine.name}{run.engine.version ? ` ${run.engine.version}` : ""}</span> : null}{warnings === null ? <span className="badge">{run.status}</span> : null}</p>
             {warnings !== null ? <WarningSummary warnings={warnings} /> : null}
           </article>;

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApiProblem, SheethappensApi, type RunSettings } from "../api/client";
+import { ApiProblem, type RunSettings } from "../api/client";
+import { runtime as api } from "../runtime";
 import { isMidiFilename } from "./midi";
 import { MicCapturePanel } from "./MicCapturePanel";
 import { MidiCapturePanel } from "./MidiCapturePanel";
 import { recordRun } from "./runCache";
 import { parseRunSettings } from "./runSettings";
 import { Info } from "./Info";
-
-const api = new SheethappensApi();
 
 type WizardInput = "midi-file" | "midi-live" | "audio" | "mic";
 

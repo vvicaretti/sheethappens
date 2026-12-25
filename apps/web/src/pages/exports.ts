@@ -1,7 +1,7 @@
 // Accessible artefact downloads: visible, keyboard
 // focusable buttons in the score workspace trigger runArtefact downloads
 // with stable filenames. Filename/mime mapping is pure and unit tested.
-import type { SheethappensApi } from "../api/client";
+import type { WorkspaceRuntime } from "../runtime";
 
 // "pdf" is a revision export gated on the server's pdfExport
 // capability; the
@@ -68,7 +68,7 @@ export function exportKindsFor(midiSourced: boolean, pdfExport = false): readonl
 }
 
 /** Fetch, blob and click a download. Revokes the object URL afterwards. */
-export async function downloadArtefact(api: SheethappensApi, runId: string, kind: ExportKind): Promise<void> {
+export async function downloadArtefact(api: WorkspaceRuntime, runId: string, kind: ExportKind): Promise<void> {
   const spec = artefactDownload(runId, kind);
   const bytes = await api.runArtefact(runId, kind);
   downloadBlob(bytes, spec);
@@ -96,7 +96,7 @@ export function revisionDownload(
 
 /** Fetch a revision's on-demand export and download it (same blob pattern). */
 export async function downloadRevisionExport(
-  api: SheethappensApi,
+  api: WorkspaceRuntime,
   runId: string,
   revisionId: string,
   kind: RevisionExportKind,

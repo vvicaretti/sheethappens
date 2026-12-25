@@ -37,3 +37,5 @@ The first deliverable is the gateway prototype and its results. The first releas
 ## Prototype status
 
 The [gateway prototype](../experiments/freenet/README.md) passed WAV import, local inference, and MIDI download in desktop Chromium and WebKit through an isolated Freenet node. The same gateway denied IndexedDB in both engines and disallowed microphone access in Chromium. A follow-up probe saved a sample project record in a Freenet delegate and reloaded it after closing and reopening the tab in both engines. This validates local-node persistence for small records. Microphone capture, public gateway storage isolation, and recording storage remain open.
+
+The production web UI now calls its project, take, run, and revision operations through `WorkspaceRuntime`. The current implementation is the existing Compose API client. The Freenet prototype remains separate while the browser runtime is implemented and its storage behavior is validated.

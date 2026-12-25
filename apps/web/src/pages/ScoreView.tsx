@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { MDOMParser } from "@stringsync/mdom";
 import type { MDocument } from "@stringsync/mdom";
 import { EditingSession, render, type Note, type PointerTargetEvent, type Score } from "@stringsync/vexml";
-import { SheethappensApi, ApiProblem, type Revision } from "../api/client";
+import { ApiProblem, type Revision } from "../api/client";
+import { runtime as api } from "../runtime";
 import {
   ProvenanceLoopController,
   canonicalIdOfNoteElement,
@@ -56,8 +57,6 @@ import {
   loadPianoSoundfontCached,
   type PianoPlayer,
 } from "./soundfont";
-
-const api = new SheethappensApi();
 const FONTS = {
   fonts: {
     notation: {

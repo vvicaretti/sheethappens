@@ -149,8 +149,12 @@ export class SheethappensApi {
     return this.unwrap<Run[]>(r);
   }
 
+  assetContentUrl(assetId: string): string {
+    return `${this.base}/api/v1/assets/${encodeURIComponent(assetId)}/content`;
+  }
+
   async assetContent(assetId: string): Promise<ArrayBuffer> {
-    const r = await fetch(`${this.base}/api/v1/assets/${assetId}/content`);
+    const r = await fetch(this.assetContentUrl(assetId));
     if (!r.ok) throw new ApiProblem(r.status, await r.json() as ProblemBody);
     return r.arrayBuffer();
   }

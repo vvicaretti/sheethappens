@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ApiProblem, SheethappensApi } from "../api/client";
-
-const api = new SheethappensApi();
+import { ApiProblem } from "../api/client";
+import { runtime as api } from "../runtime";
 
 export function Landing() {
   const navigate = useNavigate();
