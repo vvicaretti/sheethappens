@@ -24,8 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - name: Add the current user guide to the site source
+      - name: Add guides to the site source
         run: cp docs/user-guide.md site/user-guide.md
+      - name: Add the backup and restore guide to the site source
+        run: cp docs/backup-restore.md site/backup-restore.md
       - uses: actions/jekyll-build-pages@v1
         with:
           source: site

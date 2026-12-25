@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 
 type MediaState = { currentTime: number; paused: boolean; ended: boolean };
@@ -7,6 +8,7 @@ async function openScore(page: Page): Promise<void> {
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   await page.locator("#bpm-input").fill("120");
   // The generated fixture path is exported by playwright.config.ts (Task 1).
@@ -31,6 +33,8 @@ async function openScore(page: Page): Promise<void> {
 }
 
 async function clickNote(page: Page, noteId: string): Promise<void> {
+  await page.locator("#score").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300); // allow the tiled score hit geometry to settle
   const point = await page.evaluate((id) => {
     const p = window.__sr?.notePoint(id);
     if (!p) throw new Error(`no notePoint for ${id}`);
@@ -53,23 +57,20 @@ const mediaState = (page: Page): Promise<MediaState> =>
     return { currentTime: el.currentTime, paused: el.paused, ended: el.ended };
   });
 
-/** Sample the transport over ~1.3 s and report the extremes. */
-async function sampleMedia(page: Page, samples = 8): Promise<{ min: number; max: number; paused: boolean[] }> {
-  const times: number[] = [];
-  const paused: boolean[] = [];
-  for (let i = 0; i < samples; i += 1) {
-    const s = await mediaState(page);
-    times.push(s.currentTime);
-    paused.push(s.paused);
-    await page.waitForTimeout(180);
-  }
-  return { min: Math.min(...times), max: Math.max(...times), paused };
+/** Drive the media to the preview boundary without relying on wall-clock timing. */
+async function reachPreviewEnd(page: Page, endSec: number): Promise<void> {
+  await page.evaluate((time) => {
+    const audio = document.querySelector<HTMLAudioElement>("#original-audio");
+    if (!audio) throw new Error("no #original-audio element");
+    audio.currentTime = time;
+    audio.dispatchEvent(new Event("timeupdate"));
+  }, endSec + 0.01);
 }
 
-test("selecting a note seeks to the padded loop start and loops; another note re-seeks", async ({ page }) => {
+test("selecting a note previews its source interval; another note previews its own", async ({ page }) => {
   await openScore(page);
 
-  // first note [0.0, 0.4] → padded/clamped window [0, 0.6]
+  // first note [0.0, 0.4] → padded/clamped preview [0, 0.6]
   await clickNote(page, "sn_0000000001");
   await expect(page.locator("#provenance")).toContainText("Source preview · 0.00–0.60 s", {
     timeout: 5_000,
@@ -80,23 +81,19 @@ test("selecting a note seeks to the padded loop start and loops; another note re
     message: "Source preview · 0.00–0.60 s",
   });
 
-  // transport: seeked to the loop start and playing…
+  // transport: seeked to the preview start and playing…
   await expect
     .poll(async () => (await mediaState(page)).currentTime, { timeout: 3_000 })
     .toBeLessThan(0.3);
   expect((await mediaState(page)).paused).toBe(false);
-  // …and looping: the position never escapes the loop window while it is armed
-  const first = await sampleMedia(page);
-  expect(first.paused.every((p) => !p)).toBe(true);
-  expect(first.max).toBeLessThan(1.0); // window end 0.6 + timeupdate slack
-
-  // wait until the first loop has rewound (position well below its end) so the
-  // re-seek to the THIRD note's window start (0.8) is a jump UP, observable
+  // …and stops at the end of the selected interval
+  await reachPreviewEnd(page, 0.6);
   await expect
-    .poll(async () => (await mediaState(page)).currentTime, { timeout: 5_000 })
-    .toBeLessThan(0.25);
+    .poll(async () => (await mediaState(page)).paused, { timeout: 3_000 })
+    .toBe(true);
+  expect((await mediaState(page)).ended).toBe(false);
 
-  // third note [1.0, 1.4] → window [0.8, 1.6]: re-seek replaces the loop
+  // third note [1.0, 1.4] → preview [0.8, 1.6]
   await clickNote(page, "sn_0000000003");
   await expect(page.locator("#provenance")).toContainText("Source preview · 0.80–1.60 s", {
     timeout: 5_000,
@@ -107,13 +104,14 @@ test("selecting a note seeks to the padded loop start and loops; another note re
     message: "Source preview · 0.80–1.60 s",
   });
 
-  // transport: the re-seek landed at the new window's start (a jump up from
-  // the first loop's early position), and looping continues inside it
+  // transport: the new preview starts at the selected note's padded onset
   const after = await mediaState(page);
-  expect(after.paused).toBe(false);
-  expect(after.currentTime).toBeGreaterThan(0.6); // old loop never plays this high this soon
-  const third = await sampleMedia(page);
-  expect(third.max).toBeLessThan(1.9); // new window end 1.6 + timeupdate slack
+  expect(after.currentTime).toBeGreaterThan(0.6);
+  await reachPreviewEnd(page, 1.6);
+  await expect
+    .poll(async () => (await mediaState(page)).paused, { timeout: 3_000 })
+    .toBe(true);
+  expect((await mediaState(page)).ended).toBe(false);
 });
 
 test("same-note click toggles the loop off; manual original playback cancels an armed loop", async ({ page }) => {

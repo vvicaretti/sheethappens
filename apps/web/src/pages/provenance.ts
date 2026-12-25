@@ -77,6 +77,7 @@ export class ProvenanceLoopController {
   private readonly onState: (state: SelectionState) => void;
   private state: SelectionState | null = null;
   private previewEndListener: (() => void) | null = null;
+  private previewEndTimer: ReturnType<typeof setTimeout> | null = null;
   private deferredApply: (() => void) | null = null;
 
   constructor(media: ProvenanceMedia, onState: (state: SelectionState) => void) {
@@ -174,12 +175,20 @@ export class ProvenanceLoopController {
       if (this.media.currentTime >= loopWindow.endSec) {
         this.detach();
         this.media.pause();
+      } else if (this.previewEndTimer === null) {
+        // `timeupdate` is deliberately coarse and Firefox can emit it after
+        // a short preview has already crossed its end. Poll the media clock
+        // as a backup so a note preview cannot run to the end of the source.
+        this.previewEndTimer = setTimeout(() => {
+          this.previewEndTimer = null;
+          stopAtEnd();
+        }, 40);
       }
     };
     this.previewEndListener = stopAtEnd;
     this.media.addEventListener("timeupdate", stopAtEnd);
     this.media.currentTime = loopWindow.startSec;
-    void this.media.play();
+    void this.media.play().then(stopAtEnd, () => this.detach());
     this.commit({
       kind: "loop",
       noteId,
@@ -189,6 +198,10 @@ export class ProvenanceLoopController {
   }
 
   private detach(): void {
+    if (this.previewEndTimer !== null) {
+      clearTimeout(this.previewEndTimer);
+      this.previewEndTimer = null;
+    }
     if (this.previewEndListener) {
       this.media.removeEventListener("timeupdate", this.previewEndListener);
       this.previewEndListener = null;

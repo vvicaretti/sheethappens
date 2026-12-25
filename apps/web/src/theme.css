@@ -184,6 +184,11 @@ button:disabled {
   font-weight: 600;
 }
 
+#create-project {
+  /* Firefox can report a nominal 44px box as 43.99997px after scaling. */
+  min-height: 45px;
+}
+
 #create-project:hover:enabled,
 #submit-run:hover:enabled,
 #save-revision:hover:enabled,

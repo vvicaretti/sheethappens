@@ -6,3 +6,8 @@ defaults:
       path: user-guide.md
     values:
       layout: guide
+  - scope:
+      path: backup-restore.md
+    values:
+      layout: guide
+      title: Backup and restore
