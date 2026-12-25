@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 
 type MediaState = { currentTime: number; paused: boolean; ended: boolean };
@@ -7,6 +8,7 @@ async function openScore(page: Page): Promise<void> {
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   await page.locator("#bpm-input").fill("120");
   // The generated fixture path is exported by playwright.config.ts (Task 1).

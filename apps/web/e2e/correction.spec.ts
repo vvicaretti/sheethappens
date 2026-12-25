@@ -1,11 +1,13 @@
 import { expect, test, type Download, type Page } from "@playwright/test";
 import fs from "node:fs";
+import { chooseInput } from "./helpers";
 
 
 async function openScore(page: Page): Promise<void> {
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   await page.locator("#bpm-input").fill("120");
   const wav = process.env.SHEETRIGHT_E2E_WAV;

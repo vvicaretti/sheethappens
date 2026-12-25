@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 test("project → upload → run → score renders", async ({ page }) => {
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   await page.locator("#bpm-input").fill("120");
   // The generated fixture path is exported by playwright.config.ts (Task 1).

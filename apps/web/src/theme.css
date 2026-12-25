@@ -184,6 +184,10 @@ button:disabled {
   font-weight: 600;
 }
 
+#create-project {
+  min-height: 44px;
+}
+
 #create-project:hover:enabled,
 #submit-run:hover:enabled,
 #save-revision:hover:enabled,

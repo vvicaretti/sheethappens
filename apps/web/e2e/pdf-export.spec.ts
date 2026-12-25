@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 
 async function pdfCapabilityOn(): Promise<boolean> {
@@ -13,6 +14,7 @@ test("run succeeds → Download PDF appears (capability on) and downloads a .pdf
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   await page.locator("#bpm-input").fill("120");
   const wav = process.env.SHEETRIGHT_E2E_WAV;

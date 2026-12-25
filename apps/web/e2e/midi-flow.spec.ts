@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 
 // Provenance on MIDI-sourced runs: the canonical
@@ -44,16 +45,16 @@ test("midi take with paired audio → run succeeds → score renders → midi_so
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "midi");
 
   const midi = process.env.SHEETRIGHT_E2E_MIDI;
   const wav = process.env.SHEETRIGHT_E2E_WAV;
   if (!midi || !wav) throw new Error("SHEETRIGHT_E2E_MIDI/SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
 
-  // a MIDI take IS a performance run: picking one in the default composition
-  // mode flips the mode before anything uploads
+  // MIDI input selects performance mode before anything uploads.
   await page.locator("#audio-input").setInputFiles(midi);
-  await expect(page.locator("#mode-select")).toHaveValue("performance");
   await expect(page.locator("#file-selected")).toHaveAttribute("data-kind", "midi");
+  await expect(page.locator("#pairing-state")).toContainText("is the MIDI note source");
   await expect(page.locator("#pairing-state")).toContainText(`${midi.split("/").pop()} is the MIDI note source`);
 
   // optional second picker: the paired audio take, staged before Submit
@@ -83,13 +84,13 @@ test("paired-audio MIDI run: note selection seeks/loops the paired take on the p
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "midi");
 
   const midi = process.env.SHEETRIGHT_E2E_MIDI;
   const wav = process.env.SHEETRIGHT_E2E_WAV;
   if (!midi || !wav) throw new Error("SHEETRIGHT_E2E_MIDI/SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
 
   await page.locator("#audio-input").setInputFiles(midi);
-  await expect(page.locator("#mode-select")).toHaveValue("performance");
   await page.locator("#audio-pair-input").setInputFiles(wav);
   await page.locator("#submit-run").click();
   await expect(page.locator("#run-stage")).toHaveAttribute("data-status", "succeeded", { timeout: 90_000 });
@@ -170,12 +171,12 @@ test("midi-only take: run succeeds, original playback disabled with notice, sour
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "midi");
 
   const midi = process.env.SHEETRIGHT_E2E_MIDI;
   if (!midi) throw new Error("SHEETRIGHT_E2E_MIDI is not set — run via npm run test:e2e");
 
   await page.locator("#audio-input").setInputFiles(midi);
-  await expect(page.locator("#mode-select")).toHaveValue("performance");
   await expect(page.locator("#pairing-state")).toContainText("(no paired audio take)");
   await page.locator("#submit-run").click();
   await expect(page.locator("#run-stage")).toHaveAttribute("data-status", "succeeded", { timeout: 90_000 });
@@ -210,6 +211,7 @@ test("malformed MIDI fails the run with a meaningful error and retry", async ({ 
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "midi");
 
   // junk bytes with a .mid name: the server classifies the asset as `midi`,
   // the importer rejects it with the stable MIDI_MALFORMED code (never a 500)
@@ -218,7 +220,7 @@ test("malformed MIDI fails the run with a meaningful error and retry", async ({ 
     mimeType: "audio/midi",
     buffer: Buffer.from("this is not a Standard MIDI File"),
   });
-  await expect(page.locator("#mode-select")).toHaveValue("performance");
+  await expect(page.locator("#file-selected")).toHaveAttribute("data-kind", "midi");
   await page.locator("#submit-run").click();
   await expect(page.locator("#run-stage")).toHaveAttribute("data-status", "failed", { timeout: 90_000 });
   // the failed event's stable code surfaces on the failed-run alert

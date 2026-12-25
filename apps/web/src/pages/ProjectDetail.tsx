@@ -222,7 +222,7 @@ export function ProjectDetail() {
         <h2>Start transcribing</h2>
         <div className="project-input-grid">
           {INPUT_CHOICES.map((choice) => (
-            <button key={choice.key} type="button" className="project-input-card" aria-pressed={selectedInput === choice.key}
+            <button key={choice.key} id={`input-${choice.key}`} type="button" className="project-input-card" aria-pressed={selectedInput === choice.key}
               onClick={() => {
                 if (choice.key === selectedInput) return;
                 setSelectedInput(choice.key);
@@ -287,6 +287,12 @@ export function ProjectDetail() {
             <button id="choose-pair" onClick={() => pairInput.current?.click()} disabled={submissionLocked}>
               Choose paired audio (optional)
             </button>
+            {selectedInput === "midi" ? (
+              <div aria-label="record paired audio">
+                <h3>Or record paired audio</h3>
+                <MicCapturePanel onTakeStaged={(captured) => setPairFile(captured)} />
+              </div>
+            ) : null}
             <p id="pairing-state">
               {fileIsMidi
                 ? `performance run: ${file.name} is the MIDI note source${pairFile ? `, paired with audio take ${pairFile.name}` : " (no paired audio take)"}`

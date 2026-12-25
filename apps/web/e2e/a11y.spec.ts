@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseInput } from "./helpers";
 
 
 /** Tab forward until the given element holds focus.
@@ -87,6 +88,10 @@ test("primary actions are reachable and operable by keyboard", async ({ page }) 
   await page.keyboard.press("Enter"); // create project
   await expect(page.locator("h1")).toContainText("Project p_");
 
+  // The new project flow asks for an input type before showing its controls.
+  await tabTo(page, "input-audio");
+  await page.keyboard.press("Enter");
+
   // explicit submission: stage a file, then Submit by keyboard
   await page.locator("#bpm-input").fill("120");
   const wav = process.env.SHEETRIGHT_E2E_WAV;
@@ -151,6 +156,8 @@ test("retry is reachable and operable by keyboard after a failed run", async ({ 
   await page.goto("/");
   // a non-audio upload fails the pipeline (decode/normalise), surfacing retry
   await page.locator("#create-project").click();
+  await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
   await page.locator("#audio-input").setInputFiles({
     name: "not-audio.txt",
     mimeType: "text/plain",
@@ -187,6 +194,7 @@ test("capture panels and file pickers are keyboard reachable and named", async (
   await page.goto("/");
   await page.locator("#create-project").click();
   await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
 
   // no unlabelled control anywhere on the project page (file pickers, panel
   // buttons, settings fields)
@@ -198,6 +206,17 @@ test("capture panels and file pickers are keyboard reachable and named", async (
     "aria-label",
     "primary audio or MIDI take file",
   );
+
+  // Each mutually exclusive card exposes its own relevant controls.
+  await chooseInput(page, "midi");
+  await expect(page.locator("#audio-input")).toHaveAttribute("accept", ".mid,.midi");
+  await chooseInput(page, "keyboard");
+  if ((await page.locator("#midi-enable").count()) > 0) {
+    await expect(page.locator("#midi-enable")).toBeVisible();
+  } else {
+    await expect(page.locator("#midi-capture-unavailable")).toBeVisible();
+  }
+  await chooseInput(page, "mic");
 
   // both capture panels follow what the page actually renders — feature
   // detection is the app's own issue-#71 pattern, and engine reality is not
@@ -238,6 +257,8 @@ test("the inspector is labelled, keyboard operable, and announces edit/save outc
   // of the entry path is test 1's contract, this test targets the editor era
   await page.goto("/");
   await page.locator("#create-project").click();
+  await expect(page.locator("h1")).toContainText("Project p_");
+  await chooseInput(page, "audio");
   await page.locator("#bpm-input").fill("120");
   const wav = process.env.SHEETRIGHT_E2E_WAV;
   if (!wav) throw new Error("SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
@@ -344,6 +365,7 @@ test.describe("small viewport (375×667)", () => {
 
     await page.locator("#create-project").click();
     await expect(page.locator("h1")).toContainText("Project p_");
+    await chooseInput(page, "audio");
 
     const wav = process.env.SHEETRIGHT_E2E_WAV;
     if (!wav) throw new Error("SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
@@ -384,6 +406,7 @@ test.describe("tablet viewport (768×1024)", () => {
 
     await page.locator("#create-project").click();
     await expect(page.locator("h1")).toContainText("Project p_");
+    await chooseInput(page, "audio");
 
     const wav = process.env.SHEETRIGHT_E2E_WAV;
     if (!wav) throw new Error("SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
