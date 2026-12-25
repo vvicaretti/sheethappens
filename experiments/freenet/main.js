@@ -11,6 +11,10 @@ const projectTitle = document.querySelector("#archive-title");
 const openProject = document.querySelector("#open-project");
 const openMidi = document.querySelector("#open-midi");
 const downloadProject = document.querySelector("#download-project");
+const editScore = document.querySelector("#edit-score");
+const scoreEditor = document.querySelector("#score-editor");
+let closeEditor;
+
 const projectStatus = document.querySelector("#project-status");
 let take;
 let midi;
@@ -23,6 +27,7 @@ function syncControls() {
   record.disabled = busy;
   file.disabled = openProject.disabled = openMidi.disabled = busy || recording;
   downloadProject.disabled = busy || recording || (!take && !midi);
+  editScore.disabled = busy || recording || !midi;
 }
 
 function showBlob(element, attribute, blob) {
@@ -33,6 +38,7 @@ function showBlob(element, attribute, blob) {
 }
 
 function stage(blob, midiBlob = null) {
+  closeEditor?.();
   take = blob;
   midi = midiBlob;
   showBlob(preview, "src", take);
@@ -69,6 +75,34 @@ openMidi.onchange = () => openFile(openMidi, async (file) => {
   stage(null, imported.midi);
   projectStatus.textContent = `Imported ${imported.noteCount} MIDI notes.`;
 });
+
+editScore.onclick = async () => {
+  if (closeEditor) {
+    closeEditor();
+    return;
+  }
+  busy = true;
+  syncControls();
+  try {
+    const { showScore } = await import("./score-editor.tsx");
+    scoreEditor.hidden = false;
+    const unmount = await showScore(scoreEditor, midi, take, () => closeEditor?.());
+    closeEditor = () => {
+      unmount();
+      closeEditor = undefined;
+      scoreEditor.hidden = true;
+      editScore.textContent = "Open score editor";
+    };
+    editScore.textContent = "Close score editor";
+    scoreEditor.scrollIntoView();
+  } catch (error) {
+    scoreEditor.hidden = true;
+    projectStatus.textContent = error.message;
+  } finally {
+    busy = false;
+    syncControls();
+  }
+};
 
 downloadProject.onclick = async () => {
   busy = true;
@@ -158,6 +192,7 @@ submit.onclick = async () => {
     worker.onmessage = ({ data }) => {
       if (data.error) finish(data.error);
       else if (data.midi) {
+        closeEditor?.();
         midi = new Blob([data.midi], { type: "audio/midi" });
         showBlob(download, "href", midi);
         finish(`Detected ${data.count} notes.`);

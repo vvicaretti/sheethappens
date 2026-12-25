@@ -15,4 +15,10 @@ export interface WorkspaceRuntime extends Pick<SheethappensApi,
   ): { close(): void };
 }
 
+export type ScoreRuntime = Pick<WorkspaceRuntime,
+  | "capabilities" | "assetContent" | "runArtefact"
+  | "listRevisions" | "createRevision" | "importMusicXml"
+  | "renameRevision" | "revisionDocument" | "revisionExport"
+>;
+
 export const runtime: WorkspaceRuntime = new SheethappensApi();

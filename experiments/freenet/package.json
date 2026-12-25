@@ -5,8 +5,9 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "prepare-model": "mkdir -p public/models && cp node_modules/@spotify/basic-pitch/model/* public/models/",
-    "prebuild": "npm run prepare-model",
-    "predev": "npm run prepare-model"
+    "prebuild": "npm run prepare-assets",
+    "predev": "npm run prepare-assets",
+    "prepare-assets": "npm run prepare-model && mkdir -p public/fonts && cp ../../apps/web/public/fonts/Bravura*.woff2 public/fonts/"
   },
   "license": "ISC",
   "type": "module",

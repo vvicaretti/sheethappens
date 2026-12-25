@@ -5,7 +5,7 @@ import { MDOMParser } from "@stringsync/mdom";
 import type { MDocument } from "@stringsync/mdom";
 import { EditingSession, render, type Note, type PointerTargetEvent, type Score } from "@stringsync/vexml";
 import { ApiProblem, type Revision } from "../api/client";
-import { runtime as api } from "../runtime";
+import { runtime, type ScoreRuntime } from "../runtime";
 import {
   ProvenanceLoopController,
   canonicalIdOfNoteElement,
@@ -94,7 +94,15 @@ export default function ScoreView({
   onBack,
   midiSourced = false,
   pairedAudioAssetId = null,
+  api = runtime,
+  allowMusicXmlImport = true,
+  useSystemTextFont = false,
+  useBundledPiano = true,
 }: {
+  api?: ScoreRuntime;
+  allowMusicXmlImport?: boolean;
+  useSystemTextFont?: boolean;
+  useBundledPiano?: boolean;
   runId: string;
   onBack: () => void;
   /** RunOut.midiAssetId != null: no `normalised` artefact, plus
@@ -324,7 +332,14 @@ export default function ScoreView({
           // render the parsed document itself — session edits
           // mutate mdom and the next re-render shows them (one document, no
           // serialization round-trip).
-          const score = await render(mdoc, el, { ...FONTS, gaps: [] });
+          const notation = FONTS.fonts.notation;
+          const faces = notation.faces.map(({ url, ...face }) => ({
+            ...face, url: `${import.meta.env.BASE_URL}${url.slice(1)}`,
+          }));
+          const score = await render(mdoc, el, {
+            fonts: { notation: { ...notation, faces }, text: useSystemTextFont ? { family: "Arial" } : undefined },
+            gaps: [],
+          });
           if (disposed) {
             score.dispose();
             return;
@@ -492,15 +507,17 @@ export default function ScoreView({
         // bundled piano soundfont: load + decode once per context
         // from the locally shipped file (offline, no CDN). On any failure the
         // oscillator synth below remains the automatic fallback.
-        loadPianoSoundfontCached(audioCtx)
-          .then((samples) => {
-            if (!disposed && audioCtxRef.current === audioCtx) {
-              pianoRef.current = createPianoPlayer(audioCtx, samples);
-            }
-          })
-          .catch((e) => {
-            console.warn("soundfont unavailable — using oscillator synth fallback", e);
-          });
+        if (useBundledPiano) {
+          loadPianoSoundfontCached(audioCtx)
+            .then((samples) => {
+              if (!disposed && audioCtxRef.current === audioCtx) {
+                pianoRef.current = createPianoPlayer(audioCtx, samples);
+              }
+            })
+            .catch((e) => {
+              console.warn("soundfont unavailable — using oscillator synth fallback", e);
+            });
+        }
 
         const start = () => {
           const scoreNow = scoreRef.current;
@@ -629,7 +646,7 @@ export default function ScoreView({
       if (originalUrl.current) URL.revokeObjectURL(originalUrl.current);
       originalUrl.current = null;
     };
-  }, [runId, attempt, epoch, midiSourced, pairedAudioAssetId]);
+  }, [api, runId, attempt, epoch, midiSourced, pairedAudioAssetId, useSystemTextFont, useBundledPiano]);
 
   const selectionMessage = selection?.message ?? null;
   const loadFailed = status.startsWith("error:");
@@ -1002,7 +1019,7 @@ export default function ScoreView({
         ))}
         {downloadError ? <p role="alert">download failed: {downloadError}</p> : null}
       </section>
-      <section aria-labelledby="import-score-heading">
+      {allowMusicXmlImport ? <section aria-labelledby="import-score-heading">
         <h2 id="import-score-heading">Import MuseScore edits</h2>
         <p>Export your edited piano score from MuseScore as uncompressed MusicXML (.musicxml or .xml).
           Importing creates a new revision. The original recording stays attached, and imported notes
@@ -1020,7 +1037,7 @@ export default function ScoreView({
           }}
         />
         {importStatus ? <p role="status">{importStatus}</p> : null}
-      </section>
+      </section> : null}
       <section aria-label="provenance">
         <p id="provenance">
           {selectionMessage ??

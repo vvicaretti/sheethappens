@@ -18,6 +18,8 @@
 <p><label>Import MIDI <input id="open-midi" type="file" accept=".mid,.midi,audio/midi"></label></p>
 <button id="download-project" disabled>Download project</button>
 <p id="project-status" role="status"></p>
+<button id="edit-score" disabled>Open score editor</button>
+<p>Browser notation uses 4/4 and the starting MIDI tempo. It shortens notes that overlap on the same staff or cross a bar line. Download MusicXML or MIDI to keep your edits.</p>
 </section>
 <section>
 <h2>Delegate storage probe</h2>
@@ -26,6 +28,7 @@
 <button id="load-project">Load sample project</button>
 <p id="storage-status" role="status"></p>
 </section>
+<div id="score-editor" hidden></div>
 <script type="module" src="./delegate-probe.js"></script>
 <script type="module" src="./main.js"></script>
 </html>

@@ -41,3 +41,10 @@ The [gateway prototype](../experiments/freenet/README.md) passed WAV import, loc
 The production web UI now calls its project, take, run, and revision operations through `WorkspaceRuntime`. The current implementation is the existing Compose API client. The Freenet prototype remains separate while the browser runtime is implemented and its storage behavior is validated.
 
 The Freenet prototype now supports MIDI import using the shared web MIDI parser and explicit project download/import with byte-preserving audio and MIDI. This validates portable storage in the gateway sandbox without requiring public gateway identity. The next score milestone is to turn imported MIDI into the canonical score and surface it in the shared editor. The prototype archive does not yet include the canonical score or Docker revisions.
+
+The MIDI score milestone now uses the shared editor with a browser runtime.
+Imported MIDI is converted to the canonical format and supports note edits,
+in-memory revisions, and MusicXML/MIDI exports. This was verified on the
+isolated gateway in Chromium and desktop WebKit. Canonical revision persistence
+in portable files or a dedicated delegate, and musical parity with the Python
+pipeline, remain separate milestones.
