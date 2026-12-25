@@ -23,7 +23,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Add the current user guide to the site source
         run: cp docs/user-guide.md site/user-guide.md
       - uses: actions/jekyll-build-pages@v1
