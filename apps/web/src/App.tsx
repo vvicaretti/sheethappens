@@ -1,14 +1,23 @@
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProjectDetail } from "./pages/ProjectDetail";
 import { Landing } from "./pages/Landing";
 import { NewSheet } from "./pages/NewSheet";
 import { RunView } from "./pages/RunView";
-import { applyTheme, currentTheme, otherTheme, type ThemeChoice } from "./pages/theme";
+import { applySystemTheme, applyTheme, currentTheme, otherTheme, storedTheme, type ThemeChoice } from "./pages/theme";
 
 function SiteHeader() {
   const location = useLocation();
   const [theme, setTheme] = useState<ThemeChoice>(() => currentTheme());
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncWithSystem = () => {
+      if (storedTheme() === null) setTheme(applySystemTheme());
+    };
+    preference.addEventListener("change", syncWithSystem);
+    return () => preference.removeEventListener("change", syncWithSystem);
+  }, []);
 
   const toggle = () => {
     const next = otherTheme(currentTheme());
