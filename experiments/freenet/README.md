@@ -1,6 +1,6 @@
 # Freenet browser transcription prototype
 
-This isolated Vite page accepts audio clips up to 30 seconds, previews them, and runs Basic Pitch in an inline CPU worker. It produces a MIDI download. It does not import projects or generate sheet music.
+This isolated Vite page accepts audio clips up to 30 seconds, previews them, and runs Basic Pitch in an inline CPU worker. It produces a MIDI download and can open and save its own portable project files. It does not generate sheet music or import Docker projects.
 
 From this directory, run `npm ci` and `npm run build`. The build copies the pinned dependency's model files into the published bundle. Run `npm run dev` to try the UI in an ordinary browser tab.
 
@@ -42,3 +42,16 @@ Through the local Freenet gateway, Playwright Chromium and desktop WebKit
 each saved a distinct sample title, closed the tab, and loaded the same title
 from a newly opened tab. IndexedDB was not used. Node restart, public gateway
 identity and storage isolation, and large recordings were not tested.
+
+## Portable project files
+
+Use **Import MIDI** to stage an existing MIDI file, or transcribe a short
+audio take. **Download project** writes a versioned JSON file with the title
+and original audio and/or MIDI bytes. **Open project** restores those assets
+without contacting a delegate. The format is specific to this experiment.
+Each media item is limited to 16 MB and the complete archive to 24 MB.
+
+The local gateway smoke checks passed in Chromium and desktop WebKit.
+A WAV transcription round trip preserved both input and output bytes. A
+MIDI-only round trip preserved byte-identical MIDI and restored the project
+title. An invalid archive was rejected without replacing the open project.

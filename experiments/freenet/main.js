@@ -1,3 +1,4 @@
+import { exportProject, importProject, importMidi } from "./project-file.js";
 import InlineWorker from "./worker.js?worker&inline";
 
 const record = document.querySelector("#record");
@@ -6,18 +7,88 @@ const preview = document.querySelector("#preview");
 const submit = document.querySelector("#submit");
 const download = document.querySelector("#download");
 const status = document.querySelector("#status");
+const projectTitle = document.querySelector("#archive-title");
+const openProject = document.querySelector("#open-project");
+const openMidi = document.querySelector("#open-midi");
+const downloadProject = document.querySelector("#download-project");
+const projectStatus = document.querySelector("#project-status");
 let take;
+let midi;
+let busy = false;
 let recorder;
 
-function stage(blob) {
-  take = blob;
-  if (preview.src) URL.revokeObjectURL(preview.src);
-  preview.src = URL.createObjectURL(blob);
-  preview.hidden = false;
-  submit.disabled = false;
-  download.hidden = true;
-  status.textContent = "Take ready.";
+function syncControls() {
+  const recording = recorder?.state === "recording";
+  submit.disabled = busy || recording || !take;
+  record.disabled = busy;
+  file.disabled = openProject.disabled = openMidi.disabled = busy || recording;
+  downloadProject.disabled = busy || recording || (!take && !midi);
 }
+
+function showBlob(element, attribute, blob) {
+  if (element.hasAttribute(attribute)) URL.revokeObjectURL(element[attribute]);
+  if (blob) element[attribute] = URL.createObjectURL(blob);
+  else element.removeAttribute(attribute);
+  element.hidden = !blob;
+}
+
+function stage(blob, midiBlob = null) {
+  take = blob;
+  midi = midiBlob;
+  showBlob(preview, "src", take);
+  showBlob(download, "href", midi);
+  syncControls();
+  status.textContent = take ? "Take ready." : "MIDI ready.";
+}
+
+async function openFile(input, operation) {
+  const selected = input.files[0];
+  if (!selected) return;
+  busy = true;
+  syncControls();
+  try { await operation(selected); }
+  catch (error) { projectStatus.textContent = error.message; }
+  finally {
+    input.value = "";
+    busy = false;
+    syncControls();
+  }
+}
+
+openProject.onchange = () => openFile(openProject, async (file) => {
+  const project = await importProject(file);
+  projectTitle.value = project.title;
+  stage(project.take, project.midi);
+  projectStatus.textContent = project.noteCount === null
+    ? "Project opened." : `Project opened. ${project.noteCount} MIDI notes.`;
+});
+
+openMidi.onchange = () => openFile(openMidi, async (file) => {
+  const imported = await importMidi(file);
+  projectTitle.value = file.name.replace(/\.midi?$/i, "").slice(0, 80);
+  stage(null, imported.midi);
+  projectStatus.textContent = `Imported ${imported.noteCount} MIDI notes.`;
+});
+
+downloadProject.onclick = async () => {
+  busy = true;
+  syncControls();
+  try {
+    const archive = await exportProject({ title: projectTitle.value, take, midi });
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "sheet-happens-project.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    projectStatus.textContent = "Project file prepared for download.";
+  } catch (error) {
+    projectStatus.textContent = error.message;
+  } finally {
+    busy = false;
+    syncControls();
+  }
+};
 
 file.onchange = () => {
   if (file.files[0]) stage(file.files[0]);
@@ -28,7 +99,8 @@ record.onclick = async () => {
     recorder.stop();
     return;
   }
-  record.disabled = true;
+  busy = true;
+  syncControls();
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: {
@@ -42,6 +114,7 @@ record.onclick = async () => {
       record.textContent = "Start recording";
       const blob = new Blob(chunks, { type: recorder.mimeType });
       if (blob.size) stage(blob);
+      else syncControls();
     };
     recorder.start();
     record.textContent = "Stop recording";
@@ -50,20 +123,22 @@ record.onclick = async () => {
     stream?.getTracks().forEach((track) => track.stop());
     status.textContent = `Microphone unavailable: ${error.message}`;
   } finally {
-    record.disabled = false;
+    busy = false;
+    syncControls();
   }
 };
 
 submit.onclick = async () => {
-  submit.disabled = record.disabled = file.disabled = true;
-  download.hidden = true;
+  busy = true;
+  syncControls();
   status.textContent = "Decoding audio…";
   let worker;
   let timeout;
   const finish = (message) => {
     clearTimeout(timeout);
     worker?.terminate();
-    submit.disabled = record.disabled = file.disabled = false;
+    busy = false;
+    syncControls();
     status.textContent = message;
   };
   try {
@@ -83,9 +158,8 @@ submit.onclick = async () => {
     worker.onmessage = ({ data }) => {
       if (data.error) finish(data.error);
       else if (data.midi) {
-        if (download.href) URL.revokeObjectURL(download.href);
-        download.href = URL.createObjectURL(new Blob([data.midi], { type: "audio/midi" }));
-        download.hidden = false;
+        midi = new Blob([data.midi], { type: "audio/midi" });
+        showBlob(download, "href", midi);
         finish(`Detected ${data.count} notes.`);
       } else status.textContent = `Detecting notes… ${Math.round(data.progress * 100)}%`;
     };

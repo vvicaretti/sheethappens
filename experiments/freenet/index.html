@@ -12,6 +12,14 @@
 <a id="download" download="take.mid" hidden>Download MIDI</a>
 <p id="status" role="status"></p>
 <section>
+<h2>Project file</h2>
+<label>Project title <input id="archive-title" maxlength="80" value="Untitled project"></label>
+<p><label>Open project <input id="open-project" type="file" accept=".json,application/json"></label></p>
+<p><label>Import MIDI <input id="open-midi" type="file" accept=".mid,.midi,audio/midi"></label></p>
+<button id="download-project" disabled>Download project</button>
+<p id="project-status" role="status"></p>
+</section>
+<section>
 <h2>Delegate storage probe</h2>
 <label>Sample project title <input id="project-title" maxlength="80" value="Storage prototype"></label>
 <button id="save-project">Save sample project</button>
