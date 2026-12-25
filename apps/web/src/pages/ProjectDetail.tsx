@@ -343,7 +343,8 @@ export function ProjectDetail() {
             <progress aria-label="Completed transcription stages" value={completedStages} max={progressStages.length} />
             <ol>
               {progressStages.map(({ label }, index) => (
-                <li key={label} aria-current={index === completedStages && !stage?.terminal ? "step" : undefined}>
+                <li key={label} data-completed={index < completedStages}
+                  aria-current={index === completedStages && !stage?.terminal ? "step" : undefined}>
                   {index < completedStages ? "✓ " : ""}{label}
                   <span className="run-step-status">{index < completedStages ? "Completed" :
                     index > completedStages ? "Pending" : submitting ? "In progress" :

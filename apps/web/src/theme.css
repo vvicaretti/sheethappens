@@ -1172,6 +1172,22 @@ img.logo-dark {
   color: var(--muted-fg);
 }
 
+.run-progress li[data-completed="true"] {
+  background: #dcfce7;
+  border-color: #86c99f;
+  color: #14532d;
+}
+
+[data-theme="dark"] .run-progress li[data-completed="true"] {
+  background: #173a2b;
+  border-color: #378658;
+  color: #bbf7d0;
+}
+
+.run-progress li[data-completed="true"] .run-step-status {
+  color: inherit;
+}
+
 .warning-summary {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
