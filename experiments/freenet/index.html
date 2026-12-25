@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet Happens · Freenet prototype</title>
+<h1>Sheet Happens · Freenet prototype</h1>
+<p>Record or choose a short take to try transcription on this device.</p>
+<button id="record">Start recording</button>
+<label>Audio file <input id="file" type="file" accept="audio/*,.webm"></label>
+<p><audio id="preview" controls hidden></audio></p>
+<button id="submit" disabled>Transcribe</button>
+<a id="download" download="take.mid" hidden>Download MIDI</a>
+<p id="status" role="status"></p>
+<section>
+<h2>Delegate storage probe</h2>
+<label>Sample project title <input id="project-title" maxlength="80" value="Storage prototype"></label>
+<button id="save-project">Save sample project</button>
+<button id="load-project">Load sample project</button>
+<p id="storage-status" role="status"></p>
+</section>
+<script type="module" src="./delegate-probe.js"></script>
+<script type="module" src="./main.js"></script>
+</html>
