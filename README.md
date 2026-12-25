@@ -22,7 +22,7 @@ From a checkout with Docker Compose installed, run
 docker compose up -d --build app worker
 ```
 
-Open [localhost:8000](http://localhost:8000) and choose **Start transcribing**. Try a MIDI file first if you have one. It already contains the notes and timing, so you can go straight to reviewing the score. You can also upload audio, record through a microphone, or connect a MIDI keyboard in a browser that supports Web MIDI.
+Open [localhost:8000](http://localhost:8000), create a project, then choose an audio or MIDI file, record through a microphone, or connect a MIDI keyboard in a browser that supports Web MIDI. MIDI already contains the notes and timing, so you can go straight to reviewing the score.
 
 Listen back, correct the notes and export MusicXML or MIDI. PDF export is available when the API can run MuseScore. The default Docker image does not include it.
 

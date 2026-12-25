@@ -1,5 +1,4 @@
 export const CONCEPTS: Record<string, string> = {
-  sheet: "A sheet is one generated, correctable score — the end result of a run.",
   project: "A project holds your original takes and every run made from them.",
   run: "A run is one transcription attempt: the engine reads a take and produces a score.",
   engine: "The engine is the transcription model that turns audio or MIDI into notes.",

@@ -30,10 +30,24 @@ export function MicCapturePanel({ onTakeStaged }: { onTakeStaged: (file: File) =
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [take, setTake] = useState<MicTake | null>(null);
+  const [staged, setStaged] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const takeRef = useRef<MicTakeRecorder | null>(null);
+
+  // Keep the finished recording available for an in-browser quality check.
+  // Revoke its object URL when a new take replaces it or this panel unmounts.
+  useEffect(() => {
+    if (!take) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(take.blob);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [take]);
 
   // stop/unmount teardown: end the recorder, stop every stream track (the
   // OS keeps the mic hot otherwise), then assemble the take
@@ -94,6 +108,7 @@ export function MicCapturePanel({ onTakeStaged }: { onTakeStaged: (file: File) =
     if (permission !== "granted" || recording) return;
     setError(null);
     setTake(null);
+    setStaged(false);
     let stream = streamRef.current;
     if (!stream) {
       try {
@@ -141,6 +156,7 @@ export function MicCapturePanel({ onTakeStaged }: { onTakeStaged: (file: File) =
         type: current.blob.type || "application/octet-stream",
       }),
     );
+    setStaged(true);
   };
 
   if (!supported) {
@@ -181,21 +197,31 @@ export function MicCapturePanel({ onTakeStaged }: { onTakeStaged: (file: File) =
             {recording ? `recording ${formatElapsed(elapsedMs ?? 0)} / 15:00` : "not recording"}
           </span>
           {take ? (
-            <p
-              id="mic-take-summary"
-              role="status" // the captured take is announced (its summary text)
-              data-name={take.filename}
-              data-truncated={take.truncated ? "true" : "false"}
-            >
-              take captured: {take.filename} · {formatElapsed(take.durationMs)}
-              {take.truncated ? " (truncated at the 15:00 cap)" : ""}
-            </p>
+            <>
+              <p
+                id="mic-take-summary"
+                role="status" // the captured take is announced (its summary text)
+                data-name={take.filename}
+                data-truncated={take.truncated ? "true" : "false"}
+              >
+                take captured: {take.filename} · {formatElapsed(take.durationMs)}
+                {take.truncated ? " (truncated at the 15:00 cap)" : ""}
+              </p>
+              {previewUrl ? (
+                <div id="mic-take-preview">
+                  <span id="mic-preview-label">Listen to the recording</span>
+                  <audio id="mic-preview-audio" controls preload="metadata" src={previewUrl} aria-labelledby="mic-preview-label" />
+                  <a href={previewUrl} download={take.filename}>Download recording</a>
+                </div>
+              ) : null}
+            </>
           ) : null}
-          <button id="mic-stage-take" onClick={stageTake} disabled={!take || recording}>
-            Submit take
+          <button id="mic-stage-take" onClick={stageTake} disabled={!take || recording || staged} data-staged={staged}>
+            {staged ? "✓ Take ready" : "Submit take"}
           </button>
-          <p id="mic-stage-hint">
-            stages the recorded take below — press Submit to upload and transcribe. The take records
+          <p id="mic-stage-hint" role="status">
+            {staged ? "Press Submit below to upload and transcribe. " : "Submit take to use this recording. "}
+            The take records
             unprocessed: echo cancellation, noise suppression and auto gain stay off so the piano is
             transcribed as played.
           </p>

@@ -138,7 +138,8 @@ The project page has two capture panels:
   browser echo cancellation and noise suppression explicitly *off* — a
   piano take must be transcribed as played. The panel asks for microphone
   permission; if you denied it, the notice tells you to allow the site in
-  the browser's settings and enable again.
+  the browser's settings and enable again. After stopping, use the audio
+  player to listen to the take before submitting it.
 
 Captured takes enter the same offline path as uploaded files: record,
 review the take, submit. They are not transcribed live.

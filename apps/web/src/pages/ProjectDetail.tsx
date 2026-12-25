@@ -4,6 +4,7 @@ import { ApiProblem, SheethappensApi, type Run, type RunSettings } from "../api/
 import { isMidiFilename } from "./midi";
 import { MicCapturePanel } from "./MicCapturePanel";
 import { MidiCapturePanel } from "./MidiCapturePanel";
+import { WarningSummary } from "./WarningSummary";
 import { Info } from "./Info";
 import { STAGE_EXPLANATIONS } from "./explain";
 import { latestRunFor, recordRun } from "./runCache";
@@ -11,6 +12,14 @@ import { useRunStage } from "./runStage";
 import { parseRunSettings } from "./runSettings";
 
 const api = new SheethappensApi();
+
+const INPUT_CHOICES = [
+  { key: "audio", title: "Audio file", detail: "Choose an existing recording (WAV, MP3, WebM, and more)." },
+  { key: "mic", title: "Microphone", detail: "Record a piano performance in the browser." },
+  { key: "midi", title: "MIDI file", detail: "Use recorded note and timing data from a .mid/.midi file." },
+  { key: "keyboard", title: "MIDI keyboard", detail: "Capture notes from a connected instrument." },
+] as const;
+type InputChoice = (typeof INPUT_CHOICES)[number]["key"];
 
 export function ProjectDetail() {
   const params = useParams<{ pid: string }>();
@@ -22,8 +31,8 @@ export function ProjectDetail() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [settingsUsed, setSettingsUsed] = useState<RunSettings | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [selectedInput, setSelectedInput] = useState<InputChoice | null>(null);
   const [pairFile, setPairFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<RunSettings["mode"]>("composition");
   const [bpm, setBpm] = useState("");
   const [grid, setGrid] = useState("");
   const [uploadPct, setUploadPct] = useState<number | null>(null);
@@ -36,7 +45,9 @@ export function ProjectDetail() {
   // The primary take is MIDI exactly when its name carries the server-side
   // extension allowlist (routers/assets.py): .mid/.midi → midi asset.
   const fileIsMidi = file !== null && isMidiFilename(file.name);
-
+  const mode = (file ? fileIsMidi : selectedInput === "midi" || selectedInput === "keyboard")
+    ? "performance"
+    : "composition";
   // URL-only restore: re-attach to the latest run this browser observed so a
   // reload or shared /projects/:pid link resumes progress/state.
   useEffect(() => {
@@ -49,6 +60,36 @@ export function ProjectDetail() {
   }, [pid, runId]);
 
   const { stage, error: stageError } = useRunStage(runId ?? "");
+
+  const progressMode = submitting ? mode : settingsUsed?.mode ?? mode;
+  const progressStages = [
+    { label: "Upload take", stages: [] },
+    { label: "Wait for worker", stages: ["queued"] },
+    { label: progressMode === "performance" ? "Read MIDI notes" : "Detect notes in audio",
+      stages: ["probe", "normalise", "detect", "midi_import"] },
+    { label: "Build score", stages: ["build_score"] },
+    { label: "Save score", stages: ["publish", "done"] },
+  ];
+  const completedStages = submitting ? 0 : stage?.terminal === "succeeded"
+    ? progressStages.length
+    : Math.max(1, progressStages.findIndex((step) => step.stages.includes(stage?.stage ?? "queued")));
+
+  const [warningReport, setWarningReport] = useState<{ runId: string; warnings: string[] } | null>(null);
+
+  useEffect(() => {
+    if (!runId || stage?.terminal !== "succeeded") return;
+    let disposed = false;
+    api.runArtefact(runId, "manifest").then((bytes) => {
+      const manifest = JSON.parse(new TextDecoder().decode(bytes));
+      const warnings = Array.isArray(manifest.warnings)
+        ? manifest.warnings.filter((entry: unknown): entry is string => typeof entry === "string")
+        : [];
+      if (!disposed) setWarningReport({ runId, warnings });
+    }).catch(() => {
+      // The completed score remains available if its warning report cannot load.
+    });
+    return () => { disposed = true; };
+  }, [runId, stage?.terminal]);
 
   // runs timeline refreshes when a new run is created and again when its
   // stage changes (status included), so the list never goes stale mid-run
@@ -86,7 +127,7 @@ export function ProjectDetail() {
     // asset id → new dedupe key, so it is a genuinely new run, not a replay)
     if (!pid || !file || submitting || (!!runId && !resubmitAllowed)) return;
     setError(null);
-    const parsed = parseRunSettings(mode, bpm, grid);
+    const parsed = parseRunSettings(mode, mode === "composition" ? bpm : "", grid);
     if (!parsed.ok) {
       setError(parsed.error);
       return;
@@ -138,10 +179,6 @@ export function ProjectDetail() {
       <h1>Project {pid}</h1>
       <section aria-label="runs and sheets">
         <h2>Runs &amp; sheets</h2>
-        <p style={{ fontSize: "var(--text-sm)", color: "var(--muted-fg)", margin: "0 0 var(--space-2)" }}>
-          A run is one transcription attempt <Info concept="run" /> — a succeeded one becomes a
-          sheet.
-        </p>
         {runs.length === 0 ? (
           <p id="no-runs" style={{ color: "var(--faint-fg)", fontSize: "var(--text-sm)" }}>
             no runs yet — stage a take below and press Submit
@@ -181,51 +218,75 @@ export function ProjectDetail() {
           </ul>
         )}
       </section>
-      <section aria-label="upload">
-        <h2>Stage a take</h2>
+      <section aria-label="choose performance input">
+        <h2>Start transcribing</h2>
+        <div className="project-input-grid">
+          {INPUT_CHOICES.map((choice) => (
+            <button key={choice.key} type="button" className="project-input-card" aria-pressed={selectedInput === choice.key}
+              onClick={() => {
+                if (choice.key === selectedInput) return;
+                setSelectedInput(choice.key);
+                setFile(null);
+                setPairFile(null);
+              }}>
+              <span className="card-selected">✓ selected</span>
+              <strong>{choice.title}</strong>
+              <span>{choice.detail}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {selectedInput === "audio" || selectedInput === "midi" ? <section aria-label="upload">
+        <h2>{selectedInput === "midi" ? "Choose a MIDI file" : "Choose an audio file"}</h2>
         <input
           ref={fileInput}
           id="audio-input"
           type="file"
           aria-label="primary audio or MIDI take file"
-          accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg,.mid,.midi"
+          accept={selectedInput === "midi" ? ".mid,.midi" : "audio/*,.wav,.flac,.mp3,.m4a,.ogg,.webm,.mp4,.aac"}
           onChange={(e) => {
-            const picked = e.target.files?.[0] ?? null;
-            setFile(picked);
-            // a MIDI take IS a performance run: the
-            // mode follows the file so the Submit never posts a composition
-            // run that would ignore the MIDI asset server-side
-            if (picked && isMidiFilename(picked.name) && mode === "composition") {
-              setMode("performance");
-            }
+            setFile(e.target.files?.[0] ?? null);
+            setPairFile(null);
           }}
         />
         <button id="start-run" onClick={() => fileInput.current?.click()} disabled={submissionLocked}>
-          Choose audio or MIDI take
+          Choose {selectedInput === "midi" ? "MIDI" : "audio"} file
         </button>
-        {file ? (
-          <p id="file-selected" role="status" data-name={file.name} data-kind={fileIsMidi ? "midi" : "original"}>
-            selected: {file.name} ({fileIsMidi ? "MIDI take" : "audio take"}) — press Submit to upload and transcribe
-          </p>
-        ) : null}
-        {mode === "performance" ? (
+      </section> : null}
+      {selectedInput === "keyboard" ? <section aria-label="live MIDI capture">
+        <h2>Live MIDI capture</h2>
+        <MidiCapturePanel
+          onTakeStaged={(captured) => {
+            setSelectedInput("keyboard");
+            // a fresh capture take IS the primary MIDI take and invalidates
+            // any previously staged pair (same binding rule as a picked file)
+            setPairFile(null);
+            setFile(captured);
+          }}
+        />
+      </section> : null}
+      {selectedInput === "mic" ? <section aria-label="microphone capture">
+        <h2>Microphone capture</h2>
+        <MicCapturePanel
+          onTakeStaged={(captured) => {
+            setPairFile(null);
+            setFile(captured);
+          }}
+        />
+      </section> : null}
+        {selectedInput && mode === "performance" ? (
           <section aria-label="paired audio take">
             <input
               ref={pairInput}
               id="audio-pair-input"
               type="file"
               aria-label="paired audio take file"
-              accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg"
+              accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg,.webm,.mp4,.aac"
               onChange={(e) => setPairFile(e.target.files?.[0] ?? null)}
             />
             <button id="choose-pair" onClick={() => pairInput.current?.click()} disabled={submissionLocked}>
               Choose paired audio (optional)
             </button>
-            {pairFile ? (
-              <p id="pair-selected" role="status" data-name={pairFile.name}>
-                paired audio take: {pairFile.name}
-              </p>
-            ) : null}
             <p id="pairing-state">
               {fileIsMidi
                 ? `performance run: ${file.name} is the MIDI note source${pairFile ? `, paired with audio take ${pairFile.name}` : " (no paired audio take)"}`
@@ -233,83 +294,69 @@ export function ProjectDetail() {
             </p>
           </section>
         ) : null}
-        {uploadPct !== null ? (
-          <p id="upload-progress" data-file={uploadingName ?? undefined}>
-            uploading {uploadingName ?? ""}… {uploadPct} bytes
+      <div role="status">
+        {file && selectedInput !== "mic" ? (
+          <p className="take-confirmation" id="file-selected" data-name={file.name} data-kind={fileIsMidi ? "midi" : "original"}>
+            <strong>✓ Take ready:</strong> {file.name}. Press <strong>Submit</strong> under Run settings
+            to start transcription.
           </p>
         ) : null}
-      </section>
-      <section aria-label="live MIDI capture">
-        <h2>Live MIDI capture</h2>
-        <MidiCapturePanel
-          onTakeStaged={(captured) => {
-            // a fresh capture take IS the primary MIDI take and invalidates
-            // any previously staged pair (same binding rule as a picked file)
-            setPairFile(null);
-            setFile(captured);
-            setMode("performance");
-          }}
-        />
-      </section>
-      <section aria-label="microphone capture">
-        <h2>Microphone capture</h2>
-        <MicCapturePanel
-          onTakeStaged={(captured) => {
-            if (file && isMidiFilename(file.name)) {
-              setPairFile(captured);
-            } else {
-              // a fresh capture take IS the primary audio take and invalidates
-              // any previously staged pair (same rule as a picked file)
-              setPairFile(null);
-              setFile(captured);
-              setMode("composition");
-            }
-          }}
-        />
-      </section>
-      <section aria-label="run settings">
-        <h2>Run settings</h2>
-        <label htmlFor="mode-select">Mode</label>
-        <Info concept="mode" />
-        <select
-          id="mode-select"
-          value={mode}
-          onChange={(e) => {
-            const next = e.target.value as RunSettings["mode"];
-            if (next === "performance" && file && !isMidiFilename(file.name)) {
-              // a staged audio take can only be the paired take in performance
-              // mode — move it instead of silently submitting it as note source
-              setPairFile(file);
-              setFile(null);
-            }
-            if (next === "composition") setPairFile(null); // composition has no pairing
-            setMode(next);
-          }}
-        >
-          <option value="composition">composition</option>
-          <option value="performance">performance</option>
-        </select>
-        <label htmlFor="bpm-input">Audio tempo (BPM, optional)</label>
-        <input id="bpm-input" value={bpm} placeholder="Auto-detect" inputMode="decimal" onChange={(e) => setBpm(e.target.value)} />
-        <Info concept="bpm" />
-        <label htmlFor="grid-input">Grid subdivision</label>
-        <input id="grid-input" value={grid} placeholder="auto" onChange={(e) => setGrid(e.target.value)} />
-        <Info concept="grid" />
-        <button id="submit-run" onClick={() => void submit()} disabled={!file || submissionLocked || submitting}>
-          Submit
-        </button>
-      </section>
-      <section aria-label="progress">
-        {/* stage transitions announced politely; terminal failure speaks via
-            the #run-error role=alert below */}
-        {stage ? (
-          <p id="run-stage" aria-live="polite" data-status={stage.status}>
-            stage: {stage.stage} ({stage.status}) · attempt {stage.attempts}
-            {STAGE_EXPLANATIONS[stage.stage] ? ` — ${STAGE_EXPLANATIONS[stage.stage]}` : ""}
+        {pairFile ? (
+          <p className="take-confirmation" id="pair-selected" data-name={pairFile.name}>
+            <strong>✓ Paired audio ready:</strong> {pairFile.name}.
           </p>
-        ) : (
-          <p id="run-stage" data-status="none">no run yet</p>
-        )}
+        ) : null}
+      </div>
+      {uploadPct !== null ? (
+        <p id="upload-progress" data-file={uploadingName ?? undefined}>
+          uploading {uploadingName ?? ""}… {uploadPct} bytes
+        </p>
+      ) : null}
+      {selectedInput ? <section aria-label="run settings">
+        <h2>Run settings</h2>
+        <div className="run-settings-panel">
+          <div>
+            <strong>Mode</strong>
+            <p>{mode === "composition"
+              ? "Composition detects notes in a microphone recording or audio file and turns them into a score."
+              : "Performance uses the notes and timing already recorded in a MIDI file or captured from a MIDI keyboard. Optional paired audio is for listening during review."}</p>
+          </div>
+          {mode === "composition" ? (
+            <div className="run-setting-field">
+              <div><label htmlFor="bpm-input">Audio tempo (BPM, optional)</label> <Info concept="bpm" /></div>
+              <input id="bpm-input" value={bpm} placeholder="Auto" inputMode="decimal" onChange={(e) => setBpm(e.target.value)} />
+            </div>
+          ) : null}
+          <div className="run-setting-field">
+            <div><label htmlFor="grid-input">Grid subdivision</label> <Info concept="grid" /></div>
+            <input id="grid-input" value={grid} placeholder="Auto" inputMode="numeric" onChange={(e) => setGrid(e.target.value)} />
+          </div>
+          <button id="submit-run" onClick={() => void submit()} disabled={!file || submissionLocked || submitting}>
+            Submit
+          </button>
+        </div>
+      </section> : null}
+      <section aria-label="progress">
+        {submitting || runId ? (
+          <div className="run-progress">
+            <h2>Transcription progress</h2>
+            <progress aria-label="Completed transcription stages" value={completedStages} max={progressStages.length} />
+            <ol>
+              {progressStages.map(({ label }, index) => (
+                <li key={label} data-completed={index < completedStages}
+                  aria-current={index === completedStages && !stage?.terminal ? "step" : undefined}>
+                  {index < completedStages ? "✓ " : ""}{label}
+                  <span className="run-step-status">{index < completedStages ? "Completed" :
+                    index > completedStages ? "Pending" : submitting ? "In progress" :
+                      stage?.terminal ?? "In progress"}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        {stage?.terminal === "succeeded" && warningReport?.runId === runId && warningReport.warnings.length > 0 ? (
+          <WarningSummary warnings={warningReport.warnings} />
+        ) : null}
         {stage?.terminal === "succeeded" ? (
           <button id="open-score" onClick={() => runId && navigate(`/runs/${runId}`)}>
             Open score

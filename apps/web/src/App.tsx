@@ -1,14 +1,16 @@
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ProjectDetail } from "./pages/ProjectDetail";
 import { Landing } from "./pages/Landing";
 import { NewSheet } from "./pages/NewSheet";
+import { Library } from "./pages/Library";
+import { HowItWorks } from "./pages/HowItWorks";
 import { RunView } from "./pages/RunView";
 import { applySystemTheme, applyTheme, currentTheme, otherTheme, storedTheme, type ThemeChoice } from "./pages/theme";
 
 function SiteHeader() {
-  const location = useLocation();
   const [theme, setTheme] = useState<ThemeChoice>(() => currentTheme());
+  const themeLabel = theme === "dark" ? "Light mode" : "Dark mode";
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-color-scheme: dark)");
@@ -28,19 +30,26 @@ function SiteHeader() {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link to="/" className="brand-link" aria-label="sheethappens home">
-          <img className="logo-light" src="/brand/logo.svg" alt="sheethappens" width={172} height={32} />
-          <img className="logo-dark" src="/brand/logo-dark.svg" alt="sheethappens" width={172} height={32} />
+        <Link to="/" className="brand-link" aria-label="Sheet Happens home">
+          <img src="/brand/icon.svg" alt="" width={32} height={32} />
+          <span>Sheet Happens</span>
         </Link>
-        <nav className="header-nav" aria-label="site">
-          {location.pathname === "/" ? <a href="#how-it-works">How it works</a> : null}
-          <button type="button" className="theme-toggle" onClick={toggle} data-theme-state={theme}>
-            {theme === "dark" ? "Light mode" : "Dark mode"}
+        <div className="header-controls">
+          <button type="button" className="theme-toggle" onClick={toggle} data-theme-state={theme}
+            aria-label={themeLabel} title={themeLabel}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {theme === "dark" ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                </>
+              ) : (
+                <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+              )}
+            </svg>
           </button>
-          <Link to="/new" className="btn-primary header-cta">
-            Get started
-          </Link>
-        </nav>
+        </div>
       </div>
     </header>
   );
@@ -52,7 +61,11 @@ export function App() {
       <Routes>
         <Route element={<SiteShell />}>
           <Route path="/" element={<Landing />} />
-          <Route path="/new" element={<NewSheet />} />
+          <Route path="/new" element={<Navigate to="/" replace />} />
+          <Route path="/wizard" element={<NewSheet />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/projects" element={<Navigate to="/library?view=projects" replace />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/sheets/:runId" element={<RunView />} />
           <Route path="/projects/:pid" element={<ProjectDetail />} />
           <Route path="/runs/:runId" element={<RunsAlias />} />

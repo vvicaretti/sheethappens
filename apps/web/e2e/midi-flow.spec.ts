@@ -31,19 +31,6 @@ const mediaState = (page: Page): Promise<MediaState> =>
     return { currentTime: el.currentTime, paused: el.paused };
   });
 
-/** Sample the transport over ~1.3 s and report the extremes. */
-async function sampleMedia(page: Page, samples = 8): Promise<{ min: number; max: number; paused: boolean[] }> {
-  const times: number[] = [];
-  const paused: boolean[] = [];
-  for (let i = 0; i < samples; i += 1) {
-    const s = await mediaState(page);
-    times.push(s.currentTime);
-    paused.push(s.paused);
-    await page.waitForTimeout(180);
-  }
-  return { min: Math.min(...times), max: Math.max(...times), paused };
-}
-
 async function clickNote(page: Page, noteId: string): Promise<void> {
   const point = await page.evaluate((id) => {
     const p = window.__sr?.notePoint(id);
@@ -133,13 +120,13 @@ test("paired-audio MIDI run: note selection seeks/loops the paired take on the p
   await clickNote(page, "sn_0000000001");
   // the loop message embeds the preserved pn_* source id (the panel shows
   // either the selection message or the source-notes fallback, never both)
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000001 0.00–0.48", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 0.00–0.48 s", {
     timeout: 5_000,
   });
   expect(await hookState(page)).toEqual({
     selectedNoteId: "sn_0000000001",
     loopWindow: { startSec: 0, endSec: 0.481 },
-    message: "loop: pn_0000000001 0.00–0.48",
+    message: "Source preview · 0.00–0.48 s",
   });
 
   // transport: seeked to the loop start on the paired take and playing…
@@ -147,27 +134,19 @@ test("paired-audio MIDI run: note selection seeks/loops the paired take on the p
     .poll(async () => (await mediaState(page)).currentTime, { timeout: 3_000 })
     .toBeLessThan(0.3);
   expect((await mediaState(page)).paused).toBe(false);
-  // …and looping: the position never escapes the loop window while it is armed
-  const first = await sampleMedia(page);
-  expect(first.paused.every((p) => !p)).toBe(true);
-  expect(first.max).toBeLessThan(1.0); // window end 0.481 + timeupdate slack
-
-  // wait for the first loop to rewind so the re-seek below is a jump UP
-  await expect
-    .poll(async () => (await mediaState(page)).currentTime, { timeout: 5_000 })
-    .toBeLessThan(0.25);
+  await expect.poll(async () => (await mediaState(page)).paused).toBe(true);
 
   // sn_6 → pn_6: beat 4.0 is 2.5 s (96 bpm first half) → window [2.3, 2.925].
   // The window seconds carry the 96→120 bpm tempo map — the loop runs on the
   // performance document's timeline, not a normalised artefact's.
   await clickNote(page, "sn_0000000006");
-  await expect(page.locator("#provenance")).toContainText("loop: pn_0000000006 2.30–2.92", {
+  await expect(page.locator("#provenance")).toContainText("Source preview · 2.30–2.92 s", {
     timeout: 5_000,
   });
   expect(await hookState(page)).toEqual({
     selectedNoteId: "sn_0000000006",
     loopWindow: { startSec: 2.3, endSec: 2.925 },
-    message: "loop: pn_0000000006 2.30–2.92",
+    message: "Source preview · 2.30–2.92 s",
   });
   const after = await mediaState(page);
   expect(after.paused).toBe(false);
@@ -212,13 +191,13 @@ test("midi-only take: run succeeds, original playback disabled with notice, sour
   await expect(page.locator("#provenance")).toContainText("no active provenance");
   await clickNote(page, "sn_0000000001");
   await expect(page.locator("#provenance")).toContainText(
-    "no paired audio take — source loop unavailable for this MIDI-only run",
+    "No paired audio is available to preview this note.",
     { timeout: 5_000 },
   );
   expect(await hookState(page)).toEqual({
     selectedNoteId: "sn_0000000001",
     loopWindow: null,
-    message: "no paired audio take — source loop unavailable for this MIDI-only run",
+    message: "No paired audio is available to preview this note.",
   });
 
   const downloadPromise = page.waitForEvent("download");

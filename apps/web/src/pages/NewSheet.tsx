@@ -17,7 +17,7 @@ const STEP_LABELS = ["Input", "Settings", "Review"] as const;
 const INPUT_META: Record<WizardInput, { title: string; blurb: string }> = {
   "midi-file": { title: "MIDI file", blurb: "Work from recorded note and timing data (.mid/.midi)." },
   "midi-live": { title: "MIDI keyboard", blurb: "Capture notes live from a connected instrument." },
-  audio: { title: "Audio file", blurb: "Transcribe an existing recording (WAV, FLAC, MP3…)." },
+  audio: { title: "Audio file", blurb: "Transcribe an existing recording (WAV, FLAC, MP3, WebM…)." },
   mic: { title: "Microphone", blurb: "Record a take with the microphone, right here." },
 };
 
@@ -26,7 +26,7 @@ function inputFromParam(v: string | null): WizardInput | null {
 }
 
 function acceptsFor(input: WizardInput): string {
-  return input === "midi-file" ? ".mid,.midi,audio/*" : "audio/*,.wav,.flac,.mp3,.m4a,.ogg";
+  return input === "midi-file" ? ".mid,.midi,audio/*" : "audio/*,.wav,.flac,.mp3,.m4a,.ogg,.webm,.mp4,.aac";
 }
 
 export function NewSheet() {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MDOMParser } from "@stringsync/mdom";
 import type { MDocument } from "@stringsync/mdom";
 import { EditingSession, render, type Note, type PointerTargetEvent, type Score } from "@stringsync/vexml";
-import { SheethappensApi, ApiProblem } from "../api/client";
+import { SheethappensApi, ApiProblem, type Revision } from "../api/client";
 import {
   ProvenanceLoopController,
   canonicalIdOfNoteElement,
@@ -145,6 +145,8 @@ export default function ScoreView({
   const [playing, setPlaying] = useState(false); // read: disables #play-score
   const [sourceIds, setSourceIds] = useState<string[]>([]);
   const [selection, setSelection] = useState<SelectionState | null>(null);
+  const importBusy = useRef(false);
+  const [importStatus, setImportStatus] = useState("");
   const [downloadBusy, setDownloadBusy] = useState<ExportKind | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   // PDF export is capability-gated: the Download PDF
@@ -153,9 +155,9 @@ export default function ScoreView({
   const [attempt, setAttempt] = useState(0); // bumped by the retry affordance
   const [epoch, setEpoch] = useState(0); // bumped after save/reload-from-server
   // editing state
-  const [revisions, setRevisions] = useState<
-    { id: string; kind: string; baseVersion: number; createdAt: string }[]
-  >([]);
+  const [revisions, setRevisions] = useState<Revision[]>([]);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameStatus, setRenameStatus] = useState("");
   const [currentRevision, setCurrentRevision] = useState<{ id: string; baseVersion: number } | null>(null);
   const [inspectorNoteId, setInspectorNoteId] = useState<string | null>(null);
   const [dirtyCount, setDirtyCount] = useState(0);
@@ -402,7 +404,8 @@ export default function ScoreView({
             return; // no loop toggle while building a gesture
           }
           if (selectedRef.current?.id === noteId) {
-            controller.clearLoop(); // same note again toggles the loop off
+            controller.clearLoop();
+            setInspectorNoteId(null);
             unhighlight();
             multiRef.current = new Map(); // deselected: gesture set resets
             setMultiIds([]);
@@ -426,7 +429,7 @@ export default function ScoreView({
               kind: "notice",
               noteId,
               loopWindow: null,
-              message: "no paired audio take — source loop unavailable for this MIDI-only run",
+              message: "No paired audio is available to preview this note.",
             };
             selectionRef.current = notice;
             setSelection(notice);
@@ -660,7 +663,7 @@ export default function ScoreView({
   const applyOps = (batch: EditOp[]) => {
     const session = sessionRef.current;
     const mdoc = mdocRef.current;
-    if (!session || !mdoc || batch.length === 0) return;
+    if (importBusy.current || !session || !mdoc || batch.length === 0) return;
     try {
       // one batch = one atomic history transaction = one undo step
       session.history.edit(batch[0]!.type, () => {
@@ -851,6 +854,27 @@ export default function ScoreView({
     };
   }, [api]);
 
+  const importScore = async (file: File) => {
+    const parent = currentRevisionRef.current;
+    if (!parent || saveBusyRef.current || staleRef.current || trackerRef.current.dirtyCount) return;
+
+    importBusy.current = true;
+    saveBusyRef.current = true;
+    setSaveBusy(true);
+    setImportStatus("Importing MusicXML…");
+    try {
+      await api.importMusicXml(runId, parent.id, file);
+      setImportStatus("MuseScore import saved as a new revision.");
+      setEpoch((epoch) => epoch + 1);
+    } catch (error) {
+      setImportStatus(error instanceof ApiProblem ? error.body.message : String(error));
+    } finally {
+      importBusy.current = false;
+      saveBusyRef.current = false;
+      setSaveBusy(false);
+    }
+  };
+
   const doDownload = (kind: ExportKind) => {
     setDownloadBusy(kind);
     setDownloadError(null);
@@ -979,6 +1003,25 @@ export default function ScoreView({
         ))}
         {downloadError ? <p role="alert">download failed: {downloadError}</p> : null}
       </section>
+      <section aria-labelledby="import-score-heading">
+        <h2 id="import-score-heading">Import MuseScore edits</h2>
+        <p>Export your edited piano score from MuseScore as uncompressed MusicXML (.musicxml or .xml).
+          Importing creates a new revision. The original recording stays attached, and imported notes
+          have no automatic link to excerpts of that recording.</p>
+        <p>Sheet Happens recreates the notation from the imported notes. MuseScore layout and markings
+          are omitted. The importer supports one voice per staff and a fixed key and time signature.
+          Ties and grace notes are unsupported.</p>
+        <label htmlFor="import-score-file">Choose MusicXML</label>{" "}
+        <input id="import-score-file" type="file" accept=".musicxml,.xml"
+          disabled={!currentRevision || saveBusy || stale || dirtyCount > 0}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void importScore(file);
+          }}
+        />
+        {importStatus ? <p role="status">{importStatus}</p> : null}
+      </section>
       <section aria-label="provenance">
         <p id="provenance">
           {selectionMessage ??
@@ -1004,7 +1047,7 @@ export default function ScoreView({
       <section aria-label="editing" id="editing">
         <p id="editing-revision">
           {currentRevision
-            ? `Editing revision ${currentRevision.id} (base ${currentRevision.baseVersion})`
+            ? `Editing revision ${revisions.find((rev) => rev.id === currentRevision.id)?.name || currentRevision.id} (base ${currentRevision.baseVersion})`
             : "no revision loaded"}
           {dirtyCount > 0 ? ` · unsaved changes: ${dirtyCount}` : ""}
         </p>
@@ -1050,9 +1093,8 @@ export default function ScoreView({
           </section>
         ) : null}
       </section>
-      <section aria-label="note inspector" id="inspector" data-mirror={mirrorVersion}>
-        {inspectorNote && inspectorNoteFacts ? (
-          <>
+      {inspectorNote && inspectorNoteFacts ? (
+        <section aria-label="note inspector" id="inspector" data-mirror={mirrorVersion}>
             <p id="inspector-note">
               note {inspectorNote.id} · {inspectorNoteFacts.pitchName} · onset{" "}
               {inspectorNoteFacts.onset} ticks · duration {inspectorNoteFacts.duration} ticks
@@ -1244,17 +1286,37 @@ export default function ScoreView({
             >
               Delete note
             </button>
-          </>
-        ) : (
-          <p id="inspector-empty">select a note to inspect and edit it</p>
-        )}
-      </section>
+        </section>
+      ) : null}
       <section aria-label="revisions" id="revisions">
         <p id="revision-count">{revisions.length} revision{revisions.length === 1 ? "" : "s"} (newest first)</p>
+        <p role="status">{renameStatus}</p>
         <ul id="revision-list">
           {revisions.map((rev) => (
             <li key={rev.id} data-revision-id={rev.id}>
-              {rev.id} · {rev.kind} · base {rev.baseVersion}
+              {rev.name || rev.id} · {rev.kind} · base {rev.baseVersion}
+              <form className="revision-name-form" onSubmit={async (event) => {
+                event.preventDefault();
+                if (renaming) return;
+                const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
+                setRenaming(rev.id);
+                setRenameStatus("");
+                try {
+                  const updated = await api.renameRevision(runId, rev.id, name);
+                  setRevisions((rows) => rows.map((row) => row.id === updated.id ? updated : row));
+                  setRenameStatus(updated.name ? `Revision named “${updated.name}”.` : "Revision name cleared.");
+                } catch (error) {
+                  setRenameStatus(error instanceof ApiProblem ? error.body.message : String(error));
+                } finally {
+                  setRenaming(null);
+                }
+              }}>
+                <input key={rev.name ?? ""} name="name" defaultValue={rev.name ?? ""} maxLength={100}
+                  placeholder="Revision name" aria-label={`Name for revision ${rev.baseVersion}`} />
+                <button type="submit" disabled={renaming !== null}>
+                  {renaming === rev.id ? "Saving…" : "Save name"}
+                </button>
+              </form>
             </li>
           ))}
         </ul>
