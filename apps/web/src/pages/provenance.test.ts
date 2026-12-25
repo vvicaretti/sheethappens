@@ -206,7 +206,7 @@ describe("ProvenanceLoopController", () => {
     media.currentTime = 1.5;
     media.emit("timeupdate");
     expect(media.currentTime).toBe(1.5);
-    expect(controller.selection?.message).toContain("manual playback");
+    expect(controller.selection?.message).toBe("Playing original recording");
   });
 
   it("defers seeking until media metadata has loaded, then clamps to the real duration", () => {
