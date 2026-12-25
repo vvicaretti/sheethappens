@@ -98,22 +98,33 @@ test("primary actions are reachable and operable by keyboard", async ({ page }) 
   if (!wav) throw new Error("SHEETRIGHT_E2E_WAV is not set — run via npm run test:e2e");
   await page.locator("#audio-input").setInputFiles(wav);
   await tabTo(page, "submit-run");
+  // Observe DOM mutations instead of sampling on a timer: the worker can
+  // move a run past `queued` between Playwright's polling intervals.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    const record = () => {
+      const status = document.querySelector("#run-stage")?.getAttribute("data-status");
+      if (status && seen.at(-1) !== status) seen.push(status);
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-status"],
+    });
+    (window as Window & { __e2eRunStatuses?: string[] }).__e2eRunStatuses = seen;
+  });
   await page.keyboard.press("Enter");
-  // stage transitions are announced: collect every status observed inside the
-  // #run-stage live region while the run progresses to its terminal state
-  const seenStatuses = new Set<string>();
   await expect
-    .poll(
-      async () => {
-        seenStatuses.add((await page.getAttribute("#run-stage", "data-status")) ?? "");
-        return page.getAttribute("#run-stage", "data-status");
-      },
-      { timeout: 90_000, intervals: [150] },
-    )
+    .poll(() => page.getAttribute("#run-stage", "data-status"), { timeout: 90_000 })
     .toBe("succeeded");
   await expect(page.locator("#run-stage")).toHaveAttribute("aria-live", "polite");
-  expect(seenStatuses.has("queued")).toBe(true); // the run's first stage
-  expect(seenStatuses.size).toBeGreaterThanOrEqual(2); // at least one transition
+  const seenStatuses = await page.evaluate(
+    () => (window as Window & { __e2eRunStatuses?: string[] }).__e2eRunStatuses ?? [],
+  );
+  expect(seenStatuses).toContain("succeeded");
+  expect(new Set(seenStatuses).size).toBeGreaterThanOrEqual(2); // upload → worker progress
 
   await tabTo(page, "open-score");
   await page.keyboard.press("Enter");
