@@ -12,8 +12,8 @@
   "scripts": {
     "web:dev": "npm run dev --workspace @sheethappens/web",
     "web:test": "npm run test --workspace @sheethappens/web",
-    "web:api": "SHEETRIGHT_ENGINE=fake uv run uvicorn services.api.app:create_app --factory --host 127.0.0.1 --port 8000",
-    "web:worker": "SHEETRIGHT_ENGINE=fake uv run python -m services.worker.main --health-port 8100 --poll-sec 0.5"
+    "web:api": "SHEETRIGHT_ENGINE=fake uv run uvicorn services.api.app:create_app --factory --host 127.0.0.1 --port ${SHEETRIGHT_PORT:-8000}",
+    "web:worker": "SHEETRIGHT_ENGINE=fake uv run python -m services.worker.main --health-port ${SHEETRIGHT_WORKER_HEALTH_PORT:-8100} --poll-sec 0.5"
   },
   "devDependencies": {},
   "license": "0BSD"

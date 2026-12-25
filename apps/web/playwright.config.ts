@@ -28,6 +28,15 @@ import { defineConfig } from "@playwright/test";
 // there — Web MIDI/mic hardware specifics are covered by the in-app notices
 // and manual testing, not by fake-device e2e.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const apiPort = Number(process.env.SHEETRIGHT_E2E_API_PORT ?? "8000");
+const workerPort = Number(process.env.SHEETRIGHT_E2E_WORKER_PORT ?? "8100");
+const webPort = Number(process.env.SHEETRIGHT_E2E_WEB_PORT ?? "53012");
+
+// Let each local E2E server and the Vite proxy share configurable ports, so a
+// developer can run the isolated suite beside an existing Compose instance.
+process.env.SHEETRIGHT_PORT = String(apiPort);
+process.env.SHEETRIGHT_WORKER_HEALTH_PORT = String(workerPort);
+process.env.SHEETRIGHT_WEB_PORT = String(webPort);
 
 if (!process.env.SHEETRIGHT_E2E_DATA_DIR) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "sheetright-e2e-data-"));
@@ -72,7 +81,7 @@ const engineEnv = {
 export default defineConfig({
   testDir: "./e2e",
   timeout: 90_000,
-  use: { baseURL: "http://localhost:53012" },
+  use: { baseURL: `http://127.0.0.1:${webPort}` },
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
     {
@@ -90,7 +99,7 @@ export default defineConfig({
     {
       command: "npm run web:api",
       cwd: "..", // repo root: web:api is a root script
-      url: "http://127.0.0.1:8000/healthz",
+      url: `http://127.0.0.1:${apiPort}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: engineEnv,
@@ -98,11 +107,11 @@ export default defineConfig({
     {
       command: "npm run web:worker",
       cwd: "..",
-      url: "http://127.0.0.1:8100/healthz",
+      url: `http://127.0.0.1:${workerPort}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: engineEnv,
     },
-    { command: "npm run dev", url: "http://localhost:53012", reuseExistingServer: false, timeout: 60_000 },
+    { command: "npm run dev", url: `http://127.0.0.1:${webPort}`, reuseExistingServer: false, timeout: 60_000 },
   ],
 });

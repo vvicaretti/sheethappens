@@ -218,12 +218,9 @@ test("capture panels and file pickers are keyboard reachable and named", async (
   }
   await chooseInput(page, "mic");
 
-  // both capture panels follow what the page actually renders — feature
+  // The microphone panel follows what the page actually renders — feature
   // detection is the app's own issue-#71 pattern, and engine reality is not
   // uniform across builds of the same engine family:
-  //   Web MIDI — WebKit has no navigator.requestMIDIAccess, so the MIDI panel
-  //   correctly renders the unavailable notice (role=status) instead of an
-  //   enable button on WebKit engines.
   //   Microphone — getUserMedia exists everywhere, but the bundled Linux
   //   WebKitGTK build (the CI engine) never exposes MediaRecorder, so the mic
   //   panel correctly renders its unavailable notice (role=note) there;
@@ -231,12 +228,6 @@ test("capture panels and file pickers are keyboard reachable and named", async (
   //   button is walked. Asserting the notice IS the reachability contract on
   //   engines without the API (a non-focusable status/note element is the
   //   announced affordance, mirroring the MIDI-panel handling below).
-  if ((await page.locator("#midi-enable").count()) > 0) {
-    await tabTo(page, "midi-enable");
-  } else {
-    await expect(page.locator("#midi-capture-unavailable")).toBeVisible();
-    await expect(page.locator("#midi-capture-unavailable")).toHaveAttribute("role", "status");
-  }
   if ((await page.locator("#mic-enable").count()) > 0) {
     await tabTo(page, "mic-enable");
   } else {

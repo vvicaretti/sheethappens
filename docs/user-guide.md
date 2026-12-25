@@ -169,7 +169,7 @@ uv run python -m scripts.restore --backup backups/sheethappens.tar.gz --data-dir
 The backup is safe against live writers (sqlite3 backup API snapshot +
 checksummed files); restore verifies every checksum before writing anything
 and refuses a non-empty target without `--force`. Full procedure:
-[Backup and restore](https://github.com/vvicaretti/sheethappens/blob/main/docs/backup-restore.md).
+[Backup and restore](backup-restore.html).
 
 ## Known limitations
 

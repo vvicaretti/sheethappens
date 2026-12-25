@@ -26,10 +26,10 @@ test("mic take → staged → run succeeds → score renders", async ({ page }) 
   await expect(page.locator("#mic-take-summary")).toContainText("take.webm");
   await expect(page.locator("#mic-take-summary")).not.toContainText("truncated");
 
-  // staging: microphone input uses composition mode; Submit
-  // uploads take.webm through the same two-step flow as a picked file
+  // staging: the capture becomes the primary take, ready for transcription
   await page.locator("#mic-stage-take").click();
-  await expect(page.locator("#file-selected")).toHaveAttribute("data-name", "take.webm");
+  await expect(page.locator("#mic-stage-take")).toHaveAttribute("data-staged", "true");
+  await expect(page.locator("#mic-stage-hint")).toContainText("Press Submit below to upload and transcribe");
   await expect(page.getByText(/Composition detects notes in a microphone recording/)).toBeVisible();
 
   await page.locator("#submit-run").click();

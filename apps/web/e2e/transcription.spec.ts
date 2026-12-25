@@ -14,7 +14,7 @@ test("project → upload → run → score renders", async ({ page }) => {
   await page.locator("#audio-input").setInputFiles(wav);
   // explicit submission: picking a file only stages it
   await page.locator("#submit-run").click();
-  await expect(page.locator("#run-stage")).toContainText("publish", { timeout: 90_000 });
+  await expect(page.locator("#run-stage")).toContainText("Save score", { timeout: 90_000 });
   await expect(page.locator("#run-stage")).toHaveAttribute("data-status", "succeeded", { timeout: 60_000 });
 
   await page.locator("#open-score").click();

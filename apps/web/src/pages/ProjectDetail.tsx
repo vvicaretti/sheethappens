@@ -344,7 +344,12 @@ export function ProjectDetail() {
       </section> : null}
       <section aria-label="progress">
         {submitting || runId ? (
-          <div className="run-progress">
+          <div
+            className="run-progress"
+            id="run-stage"
+            aria-live="polite"
+            data-status={stage?.status ?? (submitting ? "uploading" : "loading")}
+          >
             <h2>Transcription progress</h2>
             <progress aria-label="Completed transcription stages" value={completedStages} max={progressStages.length} />
             <ol>

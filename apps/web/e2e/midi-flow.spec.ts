@@ -33,6 +33,8 @@ const mediaState = (page: Page): Promise<MediaState> =>
   });
 
 async function clickNote(page: Page, noteId: string): Promise<void> {
+  await page.locator("#score").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300); // allow the tiled score hit geometry to settle
   const point = await page.evaluate((id) => {
     const p = window.__sr?.notePoint(id);
     if (!p) throw new Error(`no notePoint for ${id}`);

@@ -3,7 +3,8 @@ import { chooseInput } from "./helpers";
 
 
 async function pdfCapabilityOn(): Promise<boolean> {
-  const res = await fetch("http://127.0.0.1:8000/api/v1/system/capabilities");
+  const apiPort = process.env.SHEETRIGHT_E2E_API_PORT ?? "8000";
+  const res = await fetch(`http://127.0.0.1:${apiPort}/api/v1/system/capabilities`);
   const caps = (await res.json()) as { pdfExport?: boolean };
   return caps.pdfExport === true;
 }
