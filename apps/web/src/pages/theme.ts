@@ -16,6 +16,18 @@ export function storedTheme(): ThemeChoice | null {
   }
 }
 
+/** Resolve the current operating-system preference. */
+export function systemTheme(): ThemeChoice {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/** Apply the OS preference without recording it as a user override. */
+export function applySystemTheme(): ThemeChoice {
+  const theme = systemTheme();
+  document.documentElement.dataset.theme = theme;
+  return theme;
+}
+
 export function applyTheme(theme: ThemeChoice): void {
   document.documentElement.dataset.theme = theme;
   try {
