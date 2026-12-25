@@ -913,6 +913,26 @@ li [data-run-status="cancelled"] {
   border-color: var(--accent);
 }
 
+#mic-take-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin: var(--space-2) 0;
+}
+
+#mic-preview-label {
+  font-size: var(--text-sm);
+  color: var(--muted-fg);
+}
+
+#mic-preview-audio {
+  display: block;
+  width: min(100%, 28rem);
+  height: 3.5rem;
+}
+
 #mic-capture-hint,
 #midi-capture-hint,
 #mic-stage-hint,
@@ -1182,3 +1202,9 @@ img.logo-dark {
   margin-top: var(--space-1);
 }
 
+#mic-stage-take[data-staged="true"] {
+  opacity: 1;
+  background: #166534;
+  border-color: #22c55e;
+  color: #fff;
+}
