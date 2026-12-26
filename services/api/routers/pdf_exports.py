@@ -33,6 +33,7 @@ from services.api.errors import ProblemError
 from services.api.routers.runs import _run_row
 
 PDF_MEDIA_TYPE = "application/pdf"
+PDF_FOOTER_CREDIT = "Generated with Sheet Happens"
 
 
 def router(cfg: Config) -> APIRouter:
@@ -56,7 +57,8 @@ def router(cfg: Config) -> APIRouter:
             # is killed at the configured timeout instead of hanging the
             # request/worker; the structured 504 replaces the raw expiry
             payload = pdf_export.export_pdf(
-                export_musicxml(score), timeout_sec=cfg.export_timeout_sec
+                export_musicxml(score, footer_credit=PDF_FOOTER_CREDIT),
+                timeout_sec=cfg.export_timeout_sec,
             )
         except pdf_export.PdfExportTimeout as exc:
             raise ProblemError(

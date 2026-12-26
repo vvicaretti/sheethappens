@@ -61,9 +61,13 @@ class _NoteEvent:
     written_accidental: Accidental | None = None  # canonical spelling hint (C#/Db)
 
 
-def export(score: CanonicalScore) -> str:
+def export(score: CanonicalScore, *, footer_credit: str | None = None) -> str:
     """Serialise a canonical score as MusicXML 4.0 text."""
     root = ET.Element("score-partwise", {"version": "4.0"})
+    if footer_credit:
+        # MuseScore reads identification/rights into its default print footer.
+        identification = ET.SubElement(root, "identification")
+        ET.SubElement(identification, "rights").text = footer_credit
     part_list = ET.SubElement(root, "part-list")
     score_part = ET.SubElement(part_list, "score-part", {"id": "P1"})
     ET.SubElement(score_part, "part-name").text = "Piano"
