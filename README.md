@@ -6,7 +6,7 @@
 
   Turn a piano performance into editable sheet music on your own computer.
 
-  [Website](https://vvicaretti.github.io/sheethappens/) · [Get started](#get-started) · [User guide](https://vvicaretti.github.io/sheethappens/user-guide.html) · [Backup and restore](docs/backup-restore.md) · [Credits](#powered-by)
+  [Website](https://vvicaretti.github.io/sheethappens/) · [Get started](#get-started) · [Freenet beta](#freenet-beta) · [User guide](https://vvicaretti.github.io/sheethappens/user-guide.html) · [Backup and restore](docs/backup-restore.md) · [Credits](#powered-by)
 
   <img src="docs/screenshots/landing-light.png#gh-light-mode-only" alt="Landing page in the light theme" width="920">
   <img src="docs/screenshots/landing-dark.png#gh-dark-mode-only" alt="Landing page in the dark theme" width="920">
@@ -15,6 +15,17 @@
 </div>
 
 ## Get started
+
+Sheet Happens shares a landing page and score editor across two variants.
+
+| | Docker Compose | Freenet beta |
+| --- | --- | --- |
+| Run it | Local web app with a Python worker | Web app delivered by a Freenet node or gateway, with transcription in your browser |
+| Inputs | Audio and MIDI files, microphone, and a compatible MIDI keyboard | Audio files up to 30 seconds and 16 MB, plus MIDI files |
+| Save projects | Automatic library in SQLite and a Docker volume | Download and reopen portable project files |
+| Export | MusicXML, MIDI, and optional PDF through MuseScore | MusicXML and MIDI |
+
+### Docker Compose
 
 From a checkout with Docker Compose installed, run
 
@@ -30,23 +41,55 @@ The API and worker share a Docker volume named `app-data`. Run `docker compose d
 
 Audio stays on your computer. Setup and the first audio transcription may need network access to install the model and its Python environment. The default limits are 200 MB and 15 minutes per recording.
 
-## Freenet file-based beta
+## Freenet beta
 
-Build the alternative web bundle with:
+[Open the hosted beta](https://web.freenet.org/v1/contract/web/2zgPLVsc9hWo7QMem5m5b8g6DA78fQ3H7bdspFhXoBhU/) or
+[open it through your own Freenet node](http://127.0.0.1:7509/v1/contract/web/2zgPLVsc9hWo7QMem5m5b8g6DA78fQ3H7bdspFhXoBhU/)
+if it is running on the default port. The hosted gateway can be busy.
+[Install Freenet](https://freenet.org/quickstart/) to use a node on your own computer.
+
+Freenet delivers a bundle containing the UI, browser worker, and Basic Pitch model.
+Your browser transcribes the audio on your device. Choose an audio or MIDI file,
+adjust tempo and the notation grid, then open the score to make corrections.
+The beta uses fixed-tempo 4/4 notation. Live microphone and MIDI keyboard capture
+are available in the Docker variant.
+
+Click **Download project** before closing the tab. The project file contains the
+original media, score settings, and saved revisions. Use **Open project** to
+continue where you left off. Edits autosave within the session, and downloading
+the project keeps them between sessions. A Freenet project file is a different
+format from a [Docker backup](docs/backup-restore.md).
+
+### Publish your own Freenet deployment
+
+Install Node.js 22 and [Freenet with `fdev`](https://freenet.org/quickstart/).
+Start a Freenet node connected to the public network. From the repository root,
+build the browser bundle and publish it:
 
 ```sh
 npm ci
 npm run build:freenet --workspace @sheethappens/web
+fdev website init sheet-happens
+fdev website publish apps/web/dist-freenet --key sheet-happens
 ```
 
-Publish `apps/web/dist-freenet` as a Freenet website. The bundle runs audio
-and MIDI import, transcription, editing, and project-file downloads in the
-browser. Use **Download project** to keep your score and revision history.
-The Freenet build supports audio clips up to 30 seconds. Microphone capture
-and automatic library saves are available in the Docker workflow.
+Use the link printed by `fdev` to open the app through your node. If the node uses
+a custom port, pass it before the subcommand, for example
+`fdev -p 17512 website publish apps/web/dist-freenet --key sheet-happens`.
+A node started with `freenet local` is suitable for testing the bundle on one
+machine. Use a network-connected node for a public deployment.
 
-See the [Freenet implementation plan](docs/freenet-plan.md) for testing and
-deployment details.
+To update an existing deployment, rebuild the bundle and use the original key
+name with `update`. This preserves the app's public address.
+
+```sh
+npm run build:freenet --workspace @sheethappens/web
+fdev website update apps/web/dist-freenet --key sheet-happens
+```
+
+Keep a private backup of the signing key file printed by `fdev website init`.
+See [Freenet's publishing guide](https://freenet.org/build/manual/publish-a-website/)
+and the [implementation plan](docs/freenet-plan.md) for deployment details and the rollout status.
 
 ## Powered by
 
