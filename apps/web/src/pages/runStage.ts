@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { SheethappensApi, type Run } from "../api/client";
-
-const api = new SheethappensApi();
+import { type Run } from "../api/client";
+import { runtime as api } from "../runtime";
 
 export type RunEvent = { event: string; [k: string]: unknown };
 
@@ -91,7 +90,7 @@ export function useRunStage(runId: string): RunStageResult {
   useEffect(() => {
     if (!runId) return;
     let disposed = false;
-    let es: EventSource | null = null;
+    let es: { close(): void } | null = null;
     setResult({ run: null, stage: null, error: null });
     void api
       .getRun(runId)

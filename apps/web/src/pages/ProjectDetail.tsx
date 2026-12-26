@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { ApiProblem, SheethappensApi, type Run, type RunSettings } from "../api/client";
+import { ApiProblem, type Run, type RunSettings } from "../api/client";
+import { runtime as api } from "../runtime";
 import { isMidiFilename } from "./midi";
 import { MicCapturePanel } from "./MicCapturePanel";
 import { MidiCapturePanel } from "./MidiCapturePanel";
@@ -10,8 +11,6 @@ import { STAGE_EXPLANATIONS } from "./explain";
 import { latestRunFor, recordRun } from "./runCache";
 import { useRunStage } from "./runStage";
 import { parseRunSettings } from "./runSettings";
-
-const api = new SheethappensApi();
 
 const INPUT_CHOICES = [
   { key: "audio", title: "Audio file", detail: "Choose an existing recording (WAV, MP3, WebM, and more)." },
@@ -185,36 +184,39 @@ export function ProjectDetail() {
           </p>
         ) : (
           <ul className="run-timeline">
-            {runs.map((r) => (
-              <li key={r.id}>
-                {r.status === "succeeded" ? (
-                  <Link to={`/sheets/${r.id}`}>
+            {runs.map((r) => {
+              const assetId = r.midiAssetId ?? r.assetId;
+              return (
+                <li key={r.id}>
+                  {r.status === "succeeded" ? (
+                    <Link to={`/sheets/${r.id}`}>
+                      <strong>{r.id}</strong>
+                    </Link>
+                  ) : (
                     <strong>{r.id}</strong>
-                  </Link>
-                ) : (
-                  <strong>{r.id}</strong>
-                )}
-                <span data-run-status={r.status}>
-                  {r.status} · stage: {r.stage}
-                </span>
-                {r.engine.name ? (
-                  <span className="badge">
-                    {r.engine.name}
-                    {r.engine.version ? ` ${r.engine.version}` : ""}
+                  )}
+                  <span data-run-status={r.status}>
+                    {r.status} · stage: {r.stage}
                   </span>
-                ) : null}
-                {r.status === "succeeded" ? (
-                  <a
-                    href={`/api/v1/assets/${r.midiAssetId ?? r.assetId}/content`}
-                    className="meta-link"
-                    download
-                  >
-                    original file
-                  </a>
-                ) : null}
-                <p className="run-stage-explain">{STAGE_EXPLANATIONS[r.stage] ?? STAGE_EXPLANATIONS.done}</p>
-              </li>
-            ))}
+                  {r.engine.name ? (
+                    <span className="badge">
+                      {r.engine.name}
+                      {r.engine.version ? ` ${r.engine.version}` : ""}
+                    </span>
+                  ) : null}
+                  {r.status === "succeeded" && assetId ? (
+                    <a
+                      href={api.assetContentUrl(assetId)}
+                      className="meta-link"
+                      download
+                    >
+                      original file
+                    </a>
+                  ) : null}
+                  <p className="run-stage-explain">{STAGE_EXPLANATIONS[r.stage] ?? STAGE_EXPLANATIONS.done}</p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

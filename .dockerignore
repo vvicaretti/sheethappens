@@ -11,6 +11,7 @@
 **/.venv
 **/node_modules
 **/dist
+**/dist-freenet
 **/__pycache__
 **/test-results
 **/playwright-report

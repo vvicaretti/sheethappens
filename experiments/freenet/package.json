@@ -1,0 +1,23 @@
+{
+  "name": "freenet",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "prepare-model": "mkdir -p public/models && cp node_modules/@spotify/basic-pitch/model/* public/models/",
+    "prebuild": "npm run prepare-assets",
+    "predev": "npm run prepare-assets",
+    "prepare-assets": "npm run prepare-model && mkdir -p public/fonts && cp ../../apps/web/public/fonts/Bravura*.woff2 public/fonts/"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@freenetorg/freenet-stdlib": "0.4.0",
+    "@noble/hashes": "2.5.1",
+    "@spotify/basic-pitch": "1.0.1",
+    "@tensorflow/tfjs": "3.21.0",
+    "cborg": "7.0.1",
+    "vite": "8.4.6"
+  },
+  "private": true
+}

@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { ApiProblem, SheethappensApi, type RunSettings } from "../api/client";
+import { ApiProblem, type RunSettings } from "../api/client";
+import { runtime as api } from "../runtime";
 import { latestRunFor, recordRun } from "./runCache";
 import { useRunStage } from "./runStage";
 
 const ScoreView = lazy(() => import("./ScoreView"));
-
-const api = new SheethappensApi();
 
 // The same asset and settings resolve to the original run.
 const DEFAULT_SETTINGS: RunSettings = {
