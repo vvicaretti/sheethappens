@@ -1,0 +1,32 @@
+{
+  "prelude-bwv-847": {
+    "notes": 1090,
+    "bars": 40,
+    "warnings": {
+      "collapsed": 48,
+      "barline": 10,
+      "overlap": 6,
+      "durationShape": 2
+    }
+  },
+  "prelude-mi-mineur": {
+    "notes": 600,
+    "bars": 25,
+    "warnings": {
+      "collapsed": 2,
+      "barline": 15,
+      "overlap": 27,
+      "durationShape": 0
+    }
+  },
+  "traumerei": {
+    "notes": 339,
+    "bars": 27,
+    "warnings": {
+      "collapsed": 0,
+      "barline": 99,
+      "overlap": 60,
+      "durationShape": 38
+    }
+  }
+}
