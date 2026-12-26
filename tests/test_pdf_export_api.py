@@ -9,6 +9,7 @@ host; the real-CLI smoke lives in test_pdf_export.py.
 """
 
 import json
+import xml.etree.ElementTree as ET
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -105,6 +106,25 @@ async def test_pdf_export_serves_revision_bytes(cfg, backend_present):
     assert "x-checksum-sha256" in response.headers
     # the conversion source is the revision's regenerated MusicXML
     assert backend_present and "<step>" in backend_present[0]
+
+
+async def test_footer_credit_is_added_only_to_the_pdf_conversion_source(cfg, backend_present):
+    seed_run_with_score(cfg)
+    async with await client(cfg) as http:
+        revisions = await http.get("/api/v1/runs/r_seed/revisions")
+        revision_id = revisions.json()[0]["id"]
+        exports = f"/api/v1/runs/r_seed/revisions/{revision_id}/exports"
+
+        pdf = await http.get(f"{exports}/pdf")
+        assert pdf.status_code == 200
+        assert len(backend_present) == 1
+        assert [
+            text.text for text in ET.fromstring(backend_present[0]).findall("./identification/rights")
+        ] == ["Generated with Sheet Happens"]
+
+        musicxml = await http.get(f"{exports}/musicxml")
+        assert musicxml.status_code == 200
+        assert ET.fromstring(musicxml.content).find("./identification/rights") is None
 
 
 async def test_pdf_export_reflects_saved_revision(cfg, backend_present):
