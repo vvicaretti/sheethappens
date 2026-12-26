@@ -52,3 +52,24 @@ revision dates. Both desktop engines passed a named revision round trip after
 closing the tab. Version 1 archives still open. Dedicated delegate storage for
 the full library, public gateway identity isolation, and musical parity with
 the Python pipeline remain open.
+
+## Main web build
+
+`npm run build:freenet --workspace @sheethappens/web` builds the file-based
+workspace from the main React entry and emits `apps/web/dist-freenet`. CI
+builds both targets. The Freenet bundle includes the model, worker, notation
+fonts, and their notices. The default `dist` build continues to serve the
+Compose workspace and excludes the browser model and Freenet workspace chunk.
+The browser pipeline and project format are shared with the isolated prototype.
+
+On the local gateway, production Chromium and desktop WebKit passed WAV
+inference and project reopening, MIDI-only project reopening, and score
+rendering and MusicXML download. The trial bundle was approximately 1.17 MB
+compressed. Public gateway and physical iPad checks are separate from this
+local result.
+
+The file-only beta was also published on the public network. A second peer
+with fresh storage retrieved the bundle and passed the WAV transcription and
+project reopening flow in Chromium and desktop WebKit. The hosted gateway
+returned HTTP 503 with a capacity message during the initial checks. It and
+physical iPad Safari are still release checks.

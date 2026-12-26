@@ -1,9 +1,9 @@
-import { ApiProblem, type RevisionDetail } from "../../apps/web/src/api/client";
+import { ApiProblem, type RevisionDetail } from "../api/client";
 import {
   applyOp, durationShape, pitchSpelling, type CanonicalNote, type CanonicalScoreDoc,
-} from "../../apps/web/src/pages/editing";
-import { parseMidi } from "../../apps/web/src/pages/midi";
-import type { ScoreRuntime } from "../../apps/web/src/runtime";
+} from "../pages/editing";
+import { parseMidi } from "../pages/midi";
+import type { ScoreRuntime } from "../runtime";
 
 const QUARTER = 960;
 const BAR = QUARTER * 4;

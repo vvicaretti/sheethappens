@@ -30,6 +30,24 @@ The API and worker share a Docker volume named `app-data`. Run `docker compose d
 
 Audio stays on your computer. Setup and the first audio transcription may need network access to install the model and its Python environment. The default limits are 200 MB and 15 minutes per recording.
 
+## Freenet file-based beta
+
+Build the alternative web bundle with:
+
+```sh
+npm ci
+npm run build:freenet --workspace @sheethappens/web
+```
+
+Publish `apps/web/dist-freenet` as a Freenet website. The bundle runs audio
+and MIDI import, transcription, editing, and project-file downloads in the
+browser. Use **Download project** to keep your score and revision history.
+The Freenet build supports audio clips up to 30 seconds. Microphone capture
+and automatic library saves are available in the Docker workflow.
+
+See the [Freenet implementation plan](docs/freenet-plan.md) for testing and
+deployment details.
+
 ## Powered by
 
 | Component | Role | Licence |

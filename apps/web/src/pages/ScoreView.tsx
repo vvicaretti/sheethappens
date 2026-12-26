@@ -99,12 +99,14 @@ export default function ScoreView({
   useSystemTextFont = false,
   useBundledPiano = true,
   onUnsavedChanges,
+  embedded = false,
 }: {
   api?: ScoreRuntime;
   allowMusicXmlImport?: boolean;
   useSystemTextFont?: boolean;
   useBundledPiano?: boolean;
   onUnsavedChanges?: (pending: boolean) => void;
+  embedded?: boolean;
   runId: string;
   onBack: () => void;
   /** RunOut.midiAssetId != null: no `normalised` artefact, plus
@@ -930,8 +932,9 @@ export default function ScoreView({
   const onsetInputTicks = /^\d+$/.test(onsetInput) ? Number(onsetInput) : null;
   const onsetSnapped = onsetInputTicks === null ? null : snapOnsetToGrid(onsetInputTicks, gridTicks);
 
+  const Container = embedded ? "section" : "main";
   return (
-    <main>
+    <Container>
       <h1>Score</h1>
       {/* status/loading transitions are announced (aria-live polite) */}
       <p id="score-status" aria-live="polite" data-error={loadFailed ? "true" : undefined}>{status}</p>
@@ -1343,6 +1346,6 @@ export default function ScoreView({
           ))}
         </ul>
       </section>
-    </main>
+    </Container>
   );
 }

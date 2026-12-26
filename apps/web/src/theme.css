@@ -1236,3 +1236,30 @@ img.logo-dark {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
+.freenet-controls {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.freenet-controls label {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.freenet-controls audio,
+.freenet-controls input {
+  max-width: 100%;
+}
+
+.freenet-controls > button {
+  justify-self: start;
+}
+
+.freenet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

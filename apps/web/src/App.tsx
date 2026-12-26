@@ -1,5 +1,5 @@
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { BrowserRouter, Link, MemoryRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ProjectDetail } from "./pages/ProjectDetail";
 import { Landing } from "./pages/Landing";
 import { NewSheet } from "./pages/NewSheet";
@@ -7,6 +7,10 @@ import { Library } from "./pages/Library";
 import { HowItWorks } from "./pages/HowItWorks";
 import { RunView } from "./pages/RunView";
 import { applySystemTheme, applyTheme, currentTheme, otherTheme, storedTheme, type ThemeChoice } from "./pages/theme";
+
+const FreenetWorkspace = import.meta.env.MODE === "freenet"
+  ? lazy(() => import("./freenet/FreenetWorkspace"))
+  : null;
 
 function SiteHeader() {
   const [theme, setTheme] = useState<ThemeChoice>(() => currentTheme());
@@ -31,7 +35,7 @@ function SiteHeader() {
     <header className="site-header">
       <div className="header-inner">
         <Link to="/" className="brand-link" aria-label="Sheet Happens home">
-          <img src="/brand/icon.svg" alt="" width={32} height={32} />
+          <img src={`${import.meta.env.BASE_URL}brand/icon.svg`} alt="" width={32} height={32} />
           <span>Sheet Happens</span>
         </Link>
         <div className="header-controls">
@@ -56,6 +60,17 @@ function SiteHeader() {
 }
 
 export function App() {
+  if (FreenetWorkspace) {
+    return (
+      <MemoryRouter>
+        <SiteHeader />
+        <Suspense fallback={<main>Loading workspace…</main>}>
+          <FreenetWorkspace />
+        </Suspense>
+      </MemoryRouter>
+    );
+  }
+
   return (
     <BrowserRouter>
       <Routes>

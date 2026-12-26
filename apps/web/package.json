@@ -11,11 +11,14 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps chromium firefox webkit",
-    "test": "npm run test:unit && npm run test:e2e"
+    "test": "npm run test:unit && npm run test:e2e",
+    "build:freenet": "tsc --noEmit && vite build --mode freenet"
   },
   "dependencies": {
+    "@spotify/basic-pitch": "1.0.1",
     "@stringsync/mdom": "^0.10.0",
     "@stringsync/vexml": "^2.4.0",
+    "@tensorflow/tfjs": "3.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

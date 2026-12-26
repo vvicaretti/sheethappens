@@ -1,5 +1,5 @@
-import { exportProject, importProject, importMidi } from "./project-file.js";
-import InlineWorker from "./worker.js?worker&inline";
+import { exportProject, importProject, importMidi } from "../../apps/web/src/freenet/project-file";
+import { transcribe } from "../../apps/web/src/freenet/transcribe";
 
 const record = document.querySelector("#record");
 const file = document.querySelector("#file");
@@ -175,42 +175,16 @@ record.onclick = async () => {
 submit.onclick = async () => {
   busy = true;
   syncControls();
-  status.textContent = "Decoding audio…";
-  let worker;
-  let timeout;
-  const finish = (message) => {
-    clearTimeout(timeout);
-    worker?.terminate();
+  try {
+    const result = await transcribe(take, (message) => { status.textContent = message; });
+    closeEditor?.();
+    midi = result.midi;
+    showBlob(download, "href", midi);
+    status.textContent = `Detected ${result.count} notes.`;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
     busy = false;
     syncControls();
-    status.textContent = message;
-  };
-  try {
-    // Basic Pitch expects mono audio at 22,050 Hz.
-    const decoder = new OfflineAudioContext(1, 1, 22050);
-    const decoded = await decoder.decodeAudioData(await take.arrayBuffer());
-    if (decoded.duration > 30) throw new Error("Choose a clip of 30 seconds or less.");
-    const context = new OfflineAudioContext(1, decoded.length, 22050);
-    const source = context.createBufferSource();
-    source.buffer = decoded;
-    source.connect(context.destination);
-    source.start();
-    const mono = (await context.startRendering()).getChannelData(0);
-    worker = new InlineWorker();
-    timeout = setTimeout(() => finish("The worker did not finish within 30 seconds."), 30_000);
-    worker.onerror = (error) => finish(error.message || "The gateway could not start the worker.");
-    worker.onmessage = ({ data }) => {
-      if (data.error) finish(data.error);
-      else if (data.midi) {
-        closeEditor?.();
-        midi = new Blob([data.midi], { type: "audio/midi" });
-        showBlob(download, "href", midi);
-        finish(`Detected ${data.count} notes.`);
-      } else status.textContent = `Detecting notes… ${Math.round(data.progress * 100)}%`;
-    };
-    status.textContent = "Loading transcription model…";
-    worker.postMessage({ mono, modelUrl: new URL("./models/model.json", document.baseURI).href }, [mono.buffer]);
-  } catch (error) {
-    finish(error.message);
   }
 };

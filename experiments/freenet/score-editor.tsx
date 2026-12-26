@@ -2,7 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import ScoreView from "../../apps/web/src/pages/ScoreView";
 import "../../apps/web/src/theme.css";
-import { BROWSER_RUN_ID, getScoreSession } from "./score-session";
+import { BROWSER_RUN_ID, getScoreSession } from "../../apps/web/src/freenet/score-session";
 
 export async function showScore(
   host: HTMLElement, midi: Blob, take: Blob | undefined, close: () => void,

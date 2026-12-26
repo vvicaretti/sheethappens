@@ -1,22 +1,26 @@
 import { archiveScoreSession, restoreScoreSession } from "./score-session";
-import { parseMidi } from "../../apps/web/src/pages/midi.ts";
+import { parseMidi } from "../pages/midi";
 
 const FORMAT = "sheethappens-freenet-project";
 const MAX_MEDIA_BYTES = 16 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 24 * 1024 * 1024;
 
-function encodeBlob(blob) {
+function encodeBlob(blob: Blob | null): Promise<string | null> {
   if (!blob) return Promise.resolve(null);
   if (blob.size > MAX_MEDIA_BYTES) throw new Error("The audio or MIDI exceeds the 16 MB project limit.");
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read the project media."));
-    reader.onload = () => resolve(reader.result.split(",", 2)[1]);
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result.split(",", 2)[1] : undefined;
+      if (result === undefined) reject(new Error("Could not encode the project media."));
+      else resolve(result);
+    };
     reader.readAsDataURL(blob);
   });
 }
 
-function decodeBytes(value) {
+function decodeBytes(value: unknown) {
   if (typeof value !== "string" || value.length > Math.ceil(MAX_MEDIA_BYTES / 3) * 4) {
     throw new Error("Invalid or oversized project media.");
   }
@@ -25,7 +29,9 @@ function decodeBytes(value) {
   return bytes;
 }
 
-export async function exportProject({ title, take, midi }) {
+export async function exportProject({ title, take, midi }: {
+  title: string; take: Blob | null; midi: Blob | null;
+}) {
   const revisions = archiveScoreSession(midi);
   const audioType = take ? (take.type.startsWith("audio/") ? take.type.split(";")[0] : "application/octet-stream") : null;
   const audio = take ? { type: audioType, data: await encodeBlob(take) } : null;
@@ -35,7 +41,7 @@ export async function exportProject({ title, take, midi }) {
   return result;
 }
 
-export async function importProject(file) {
+export async function importProject(file: File) {
   if (file.size > MAX_ARCHIVE_BYTES) throw new Error("This project exceeds the 24 MB archive limit.");
   const project = JSON.parse(await file.text());
   if (project?.format !== FORMAT || ![1, 2].includes(project.version)) throw new Error("Unsupported project file.");
@@ -63,7 +69,7 @@ export async function importProject(file) {
   return { title: project.title, take, midi, noteCount, revisionCount: revisions?.length ?? 0 };
 }
 
-export async function importMidi(file) {
+export async function importMidi(file: File) {
   if (file.size > MAX_MEDIA_BYTES) throw new Error("The MIDI file exceeds 16 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   return { midi: new Blob([bytes], { type: "audio/midi" }), noteCount: parseMidi(bytes).notes.length };
