@@ -6,6 +6,7 @@ backups/
 *.flac
 *.mp3
 *.mid
+!tests/fixtures/midi-notation/reference/*.mid
 *.midi
 *.pth
 *.onnx

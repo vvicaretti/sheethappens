@@ -1,0 +1,101 @@
+{
+  "prelude-bwv-847": {
+    "pianovera_midi_notes": 1110,
+    "historical_midi_notes": 1090,
+    "canonical_notes": 1090,
+    "pitch_multiset_matches": true,
+    "warnings": {
+      "SNAP_COLLAPSED_DURATION": 48,
+      "DURATION_CLAMPED_AT_BARLINE": 10,
+      "UNRESOLVED_COLLISION": 158,
+      "UNREPRESENTABLE_DURATION": 3
+    },
+    "bars": 40,
+    "tempo": 120.0,
+    "source_tempos": [
+      40.0,
+      96.0,
+      120.0,
+      160.0
+    ],
+    "source_meters": [
+      "4/4"
+    ],
+    "source_keys": [
+      "Cm"
+    ],
+    "pdf": true
+  },
+  "prelude-mi-mineur": {
+    "pianovera_midi_notes": 604,
+    "historical_midi_notes": 600,
+    "canonical_notes": 600,
+    "pitch_multiset_matches": true,
+    "warnings": {
+      "SNAP_COLLAPSED_DURATION": 2,
+      "DURATION_CLAMPED_AT_BARLINE": 15,
+      "UNRESOLVED_COLLISION": 311
+    },
+    "bars": 25,
+    "tempo": 56.0,
+    "source_tempos": [
+      56.0
+    ],
+    "source_meters": [
+      "2/2"
+    ],
+    "source_keys": [
+      "Em"
+    ],
+    "pdf": true
+  },
+  "traumerei": {
+    "pianovera_midi_notes": 457,
+    "historical_midi_notes": 339,
+    "canonical_notes": 339,
+    "pitch_multiset_matches": true,
+    "warnings": {
+      "DURATION_CLAMPED_AT_BARLINE": 99,
+      "UNRESOLVED_COLLISION": 140,
+      "UNREPRESENTABLE_DURATION": 49
+    },
+    "bars": 27,
+    "tempo": 60.0,
+    "source_tempos": [
+      17.0,
+      18.0,
+      19.0,
+      20.0,
+      30.0,
+      33.0,
+      35.0,
+      38.0,
+      40.0,
+      41.0,
+      42.0,
+      43.0,
+      44.0,
+      45.0,
+      46.0,
+      47.0,
+      48.0,
+      49.0,
+      50.0,
+      51.0,
+      52.0,
+      53.0,
+      54.0,
+      55.0,
+      56.0,
+      60.0,
+      100.0
+    ],
+    "source_meters": [
+      "4/4"
+    ],
+    "source_keys": [
+      "F"
+    ],
+    "pdf": true
+  }
+}
