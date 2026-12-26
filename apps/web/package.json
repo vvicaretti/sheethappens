@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps chromium firefox webkit",
     "test": "npm run test:unit && npm run test:e2e",
-    "build:freenet": "tsc --noEmit && vite build --mode freenet"
+    "build:freenet": "tsc --noEmit && vite build --mode freenet",
+    "test:freenet": "playwright test --config playwright.freenet.config.ts"
   },
   "dependencies": {
     "@spotify/basic-pitch": "1.0.1",

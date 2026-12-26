@@ -37,6 +37,7 @@ jobs:
       - run: npm run build --workspace @sheethappens/web
       - run: npm run build:freenet --workspace @sheethappens/web
       - run: npm run test:e2e:install --workspace @sheethappens/web
+      - run: npm run test:freenet --workspace @sheethappens/web
       - run: npm run test --workspace @sheethappens/web
 
   licence-gate:

@@ -100,3 +100,8 @@ Both builds now use the same landing hero. Freenet opens its file workspace
 from **New project** and can restore a portable project directly from the
 landing page. Its file cards and in-app Home navigation were verified in
 desktop Chromium and mobile-sized WebKit through the isolated gateway.
+
+CI now serves the built Freenet bundle from a loopback Vite preview and runs
+its browser smoke in Chromium and WebKit. It checks WAV transcription,
+MusicXML export, and project restore without API traffic. The isolated-node
+smoke still covers the Freenet gateway sandbox separately.
