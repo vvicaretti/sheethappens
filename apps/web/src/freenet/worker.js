@@ -37,7 +37,9 @@ self.onmessage = async ({ data: { mono, modelUrl } }) => {
       onsets.push(...o);
       contours.push(...c);
     }, (progress) => self.postMessage({ progress }));
-    const notes = noteFramesToTime(outputToNotesPoly(frames, onsets, 0.25, 0.25, 5));
+    // Match Basic Pitch 0.4.0's Python decoder defaults, including its
+    // 127.7 ms minimum note length converted to 22,050 Hz / 256-hop frames.
+    const notes = noteFramesToTime(outputToNotesPoly(frames, onsets, 0.5, 0.3, 11));
     const midi = encodeMidi(notes);
     self.postMessage({ midi, count: notes.length }, [midi.buffer]);
   } catch (error) {

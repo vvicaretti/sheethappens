@@ -2,7 +2,9 @@ import { ApiProblem, type RevisionDetail } from "../api/client";
 import {
   applyOp, durationShape, pitchSpelling, type CanonicalNote, type CanonicalScoreDoc,
 } from "../pages/editing";
-import { parseMidi } from "../pages/midi";
+import { parseMidi, tempoSegments } from "../pages/midi";
+import type { PerformanceNoteTimes } from "../pages/provenance";
+import type { BrowserScoreSettings } from "./score-settings";
 import type { ScoreRuntime } from "../runtime";
 
 const QUARTER = 960;
@@ -13,51 +15,108 @@ const MAX_NOTES = 8192;
 const MEASURE_ID = (bar: number) => `m_${bar + 1}`;
 const encoder = new TextEncoder();
 
-export function scoreFromMidi(bytes: Uint8Array): CanonicalScoreDoc {
+interface ScoreWarnings {
+  collapsed: number;
+  barline: number;
+  overlap: number;
+  durationShape: number;
+}
+
+export function buildBrowserScore(bytes: Uint8Array, settings: BrowserScoreSettings | null, pairedAudio: boolean) {
   const midi = parseMidi(bytes);
+  if (!midi.division) throw new Error("The MIDI file has an invalid time division.");
   if (!midi.notes.length) throw new Error("The MIDI file has no complete notes.");
-  if (midi.notes.length > MAX_NOTES) throw new Error("This prototype supports up to 8,192 notes.");
+  if (midi.notes.length > MAX_NOTES) throw new Error("The browser score supports up to 8,192 notes.");
+
+  const timeline = tempoSegments(midi);
+  if (timeline.some((segment) => segment.microsecondsPerQuarter <= 0)) throw new Error("The MIDI tempo must be positive.");
+  const times = [0];
+  for (let i = 1; i < timeline.length; i++) {
+    const previous = timeline[i - 1]!;
+    times.push(times[i - 1]! + (timeline[i]!.startTick - previous.startTick) * previous.microsecondsPerQuarter / (midi.division * 1_000_000));
+  }
+  function secondsAt(tick: number): number {
+    let lower = 0, upper = timeline.length;
+    while (upper - lower > 1) {
+      const middle = Math.floor((lower + upper) / 2);
+      if (timeline[middle]!.startTick <= tick) lower = middle;
+      else upper = middle;
+    }
+    const segment = timeline[lower]!;
+    return times[lower]! + (tick - segment.startTick) * segment.microsecondsPerQuarter / (midi.division * 1_000_000);
+  }
+
+  const startingTempo = midi.tempoChanges.find((tempo) => tempo.tick === 0)?.microsecondsPerQuarter || 500_000;
+  const tempoMark = settings?.bpm ?? 60_000_000 / startingTempo;
+  const grid = settings ? QUARTER / settings.gridSubdivision : GRID;
+  const snap = (tick: number) => Math.round(tick / grid) * grid;
+  const warnings: ScoreWarnings = { collapsed: 0, barline: 0, overlap: 0, durationShape: 0 };
+  const performance: PerformanceNoteTimes[] = [];
+
   const notes = midi.notes.map((note, index): CanonicalNote => {
-    const onsetTick = Math.round(note.onsetTick * QUARTER / midi.division / GRID) * GRID;
-    const bar = Math.floor(onsetTick / BAR);
-    const durationTicks = Math.max(GRID, Math.round(note.durationTicks * QUARTER / midi.division / GRID) * GRID);
+    const onsetSec = secondsAt(note.onsetTick);
+    const offsetSec = secondsAt(note.onsetTick + note.durationTicks);
+    const id = `pn_${index + 1}`;
+    performance.push({ id, onsetSec, offsetSec });
+    const onsetTick = snap(settings ? onsetSec * tempoMark * QUARTER / 60 : note.onsetTick * QUARTER / midi.division);
+    // Match the Python composition builder by quantising each endpoint.
+    // Older archives keep their original grid and timing interpretation.
+    const length = settings
+      ? snap(offsetSec * tempoMark * QUARTER / 60) - onsetTick
+      : snap(note.durationTicks * QUARTER / midi.division);
+    if (!Number.isSafeInteger(onsetTick) || onsetTick < 0 || onsetTick >= MAX_BARS * BAR
+      || !Number.isSafeInteger(length)) throw new Error("The browser score supports up to 256 measures.");
+    if (length <= 0) warnings.collapsed++;
     return {
-      id: `sn_${index + 1}`, measureId: MEASURE_ID(bar), onsetTick, durationTicks,
+      id: `sn_${index + 1}`, measureId: MEASURE_ID(Math.floor(onsetTick / BAR)),
+      onsetTick, durationTicks: Math.max(grid, length),
       pitch: note.pitch, staff: note.pitch >= 60 ? 1 : 2, voice: 1, provenance: "transcribed",
+      sourcePerformanceNoteIds: pairedAudio ? [id] : undefined,
     };
   });
   const bars = Math.floor(Math.max(...notes.map((note) => note.onsetTick)) / BAR) + 1;
-  if (bars > MAX_BARS) throw new Error("This prototype supports up to 256 measures.");
   const measures = Array.from({ length: bars }, (_, index) => ({
     id: MEASURE_ID(index), index, startTick: index * BAR, durationTicks: BAR,
   }));
+
   const ordered = [...notes].sort((a, b) => a.staff - b.staff || a.onsetTick - b.onsetTick);
-  // One voice per staff. Preserve simultaneous pitches as chords and shorten
-  // sustained notes before the next onset or bar line.
+  // One voice per staff. Preserve simultaneous pitches as chords and report
+  // any shortening required by the one-voice browser renderer.
   for (let first = 0; first < ordered.length;) {
     const lead = ordered[first]!;
     let next = first + 1;
     while (ordered[next]?.staff === lead.staff && ordered[next]?.onsetTick === lead.onsetTick) next++;
     const nextNote = ordered[next];
     const endOfBar = (Math.floor(lead.onsetTick / BAR) + 1) * BAR;
-    const limit = Math.min(endOfBar, nextNote?.staff === lead.staff ? nextNote.onsetTick : endOfBar);
     for (const note of ordered.slice(first, next)) {
-      let ticks = Math.min(note.durationTicks, limit - note.onsetTick);
-      while (!durationShape(ticks)) ticks -= GRID;
+      let ticks = Math.min(note.durationTicks, endOfBar - note.onsetTick);
+      if (ticks < note.durationTicks) warnings.barline++;
+      if (nextNote?.staff === lead.staff && nextNote.onsetTick < note.onsetTick + ticks) {
+        ticks = nextNote.onsetTick - note.onsetTick;
+        warnings.overlap++;
+      }
+      if (!durationShape(ticks)) {
+        warnings.durationShape++;
+        if (!settings) {
+          while (!durationShape(ticks)) ticks -= grid;
+        }
+      }
       note.durationTicks = ticks;
     }
     first = next;
   }
-  const initialTempo = midi.tempoChanges.find((tempo) => tempo.tick === 0)?.microsecondsPerQuarter || 500_000;
-  return {
-    schemaVersion: "canonical-score-1", ticksPerQuarter: QUARTER, tempoMark: 60_000_000 / initialTempo,
+  const canonical: CanonicalScoreDoc = {
+    schemaVersion: "canonical-score-1", ticksPerQuarter: QUARTER, tempoMark,
     timeSignature: { beats: 4, beatUnit: 4 }, keySignature: { fifths: 0, mode: "major" }, measures, notes,
   };
+  return { canonical, performance, warnings };
 }
 
 function noteShape(ticks: number): string {
-  const shape = durationShape(ticks);
-  if (!shape) throw new Error("This duration is not supported by the browser score.");
+  // Like the Python exporter, keep the exact duration in the MusicXML
+  // cursor and use the nearest shorter plain glyph when it needs a tuplet.
+  const base = [3840, 1920, 960, 480, 240, 120, 60].find((length) => length <= ticks) ?? 60;
+  const shape = durationShape(ticks) ?? durationShape(base)!;
   return `<type>${shape.type}</type>${"<dot/>".repeat(shape.dots)}`;
 }
 
@@ -151,30 +210,38 @@ interface ArchivedRevision {
 
 const MAX_REVISIONS = 256;
 
-function restoreNotes(raw: unknown, doc: CanonicalScoreDoc): CanonicalNote[] {
+function restoreNotes(raw: unknown, doc: CanonicalScoreDoc, sources: ReadonlySet<string>): CanonicalNote[] {
   if (!Array.isArray(raw) || raw.length > MAX_NOTES) throw new Error("Invalid score notes in project file.");
   const measures = new Map(doc.measures.map((measure) => [measure.id, measure]));
   const ids = new Set<string>();
   return raw.map((note) => {
     if (!note || typeof note !== "object") throw new Error("Invalid score note in project file.");
-    const { id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance } = note;
+    const { id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance, sourcePerformanceNoteIds } = note;
     const measure = measures.get(measureId);
     if (typeof id !== "string" || !/^sn_[a-z0-9]{1,32}$/.test(id) || ids.has(id) || !measure
       || (staff !== 1 && staff !== 2) || voice !== 1
       || !Number.isInteger(onsetTick) || onsetTick < measure.startTick || onsetTick % 60 !== 0
-      || !Number.isInteger(durationTicks) || !durationShape(durationTicks)
+      || !Number.isInteger(durationTicks) || durationTicks <= 0 || durationTicks % 60 !== 0
       || onsetTick + durationTicks > measure.startTick + measure.durationTicks
       || !Number.isInteger(pitch) || pitch < 0 || pitch > 127
       || (writtenAccidental != null && !["sharp", "flat", "natural"].includes(writtenAccidental))
       || (provenance !== "manual" && provenance !== "transcribed")) {
       throw new Error("Invalid score note in project file.");
     }
+    if (sourcePerformanceNoteIds !== undefined
+      && (!Array.isArray(sourcePerformanceNoteIds) || sourcePerformanceNoteIds.length > 1
+        || sourcePerformanceNoteIds.some((source) => !sources.has(source)))) {
+      throw new Error("Invalid source note reference in project file.");
+    }
     ids.add(id);
-    return { id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance };
+    return {
+      id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance,
+      sourcePerformanceNoteIds,
+    };
   });
 }
 
-function restoreRevisions(raw: unknown, original: RevisionDetail): RevisionDetail[] {
+function restoreRevisions(raw: unknown, original: RevisionDetail, sources: ReadonlySet<string>): RevisionDetail[] {
   if (raw === null) return [original];
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_REVISIONS) {
     throw new Error("Invalid score revision history in project file.");
@@ -186,7 +253,7 @@ function restoreRevisions(raw: unknown, original: RevisionDetail): RevisionDetai
       || (name !== null && (typeof name !== "string" || name.length > 120))) {
       throw new Error("Invalid score revision metadata in project file.");
     }
-    const canonical = { ...original.canonical, notes: restoreNotes(notes, original.canonical) };
+    const canonical = { ...original.canonical, notes: restoreNotes(notes, original.canonical, sources) };
     xmlScore(canonical);
     return {
       ...original, canonical, createdAt, name,
@@ -199,16 +266,19 @@ function restoreRevisions(raw: unknown, original: RevisionDetail): RevisionDetai
 
 export interface BrowserScoreRuntime extends ScoreRuntime {
   archiveRevisions(): ArchivedRevision[];
+  warnings: ScoreWarnings;
 }
 
 export function browserScoreRuntime(
   runId: string, source: Uint8Array, audio?: Blob | null, archived: unknown = null,
+  settings: BrowserScoreSettings | null = null,
 ): BrowserScoreRuntime {
-  const canonical = scoreFromMidi(source);
+  const { canonical, performance, warnings } = buildBrowserScore(source, settings, Boolean(audio));
+  const sources = new Set(audio ? performance.map(({ id }) => id) : []);
   const revisions = restoreRevisions(archived, {
     id: "original", runId, parentRevisionId: null, baseVersion: 1, kind: "original",
     schemaVersion: canonical.schemaVersion, createdAt: new Date().toISOString(), canonical,
-  });
+  }, sources);
   const applied = new Map<string, RevisionDetail>();
   const get = (id: string) => {
     const revision = revisions.find((item) => item.id === id);
@@ -216,6 +286,7 @@ export function browserScoreRuntime(
     return revision;
   };
   return {
+    warnings,
     archiveRevisions() {
       return revisions.map(({ createdAt, name, canonical }) => ({
         createdAt, name: name ?? null, notes: canonical.notes,
@@ -227,7 +298,7 @@ export function browserScoreRuntime(
       return audio.arrayBuffer();
     },
     async runArtefact(_runId, kind) {
-      if (kind === "performance") return encoder.encode('{"notes":[]}').buffer;
+      if (kind === "performance") return encoder.encode(JSON.stringify({ notes: audio ? performance : [] })).buffer;
       if (kind === "midi_source") return Uint8Array.from(source).buffer;
       throw new Error("This artefact is unavailable.");
     },
@@ -248,7 +319,7 @@ export function browserScoreRuntime(
       }
       if (revisions.length >= MAX_REVISIONS) throw new Error("This project has reached the 256-revision limit.");
       const proposed = body.operations.reduce(applyOp, latest.canonical);
-      const edited = { ...proposed, notes: restoreNotes(proposed.notes, proposed) };
+      const edited = { ...proposed, notes: restoreNotes(proposed.notes, proposed, sources) };
       xmlScore(edited);
       const saved: RevisionDetail = {
         ...latest, id: `revision-${latest.baseVersion + 1}`, parentRevisionId: latest.id,

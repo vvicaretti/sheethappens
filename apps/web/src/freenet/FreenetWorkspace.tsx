@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { exportProject, importMidi, importProject } from "./project-file";
-import { BROWSER_RUN_ID, getScoreSession } from "./score-session";
+import { BROWSER_RUN_ID, getScoreSession, hasScoreSession } from "./score-session";
+import { DEFAULT_SCORE_SETTINGS, parseBrowserScoreSettings, type BrowserScoreSettings } from "./score-settings";
 import { transcribe } from "./transcribe";
 import type { BrowserScoreRuntime } from "./browser-score";
 
 const ScoreView = lazy(() => import("../pages/ScoreView"));
 
-type Project = { title: string; take: Blob | null; midi: Blob | null };
-const EMPTY_PROJECT: Project = { title: "", take: null, midi: null };
+type Project = { title: string; take: Blob | null; midi: Blob | null; settings: BrowserScoreSettings | null };
+const EMPTY_PROJECT: Project = { title: "", take: null, midi: null, settings: DEFAULT_SCORE_SETTINGS };
 
 function useBlobUrl(blob: Blob | null): string | undefined {
   const [url, setUrl] = useState<string>();
@@ -34,6 +35,7 @@ export default function FreenetWorkspace() {
   const audioUrl = useBlobUrl(project.take);
   const midiUrl = useBlobUrl(project.midi);
   const locked = busy || unsaved;
+  const settingsLocked = locked || hasScoreSession(project.midi);
 
   useEffect(() => {
     if (editor) editorHost.current?.scrollIntoView();
@@ -69,14 +71,14 @@ export default function FreenetWorkspace() {
           <label>Audio file
             <input id="file" type="file" accept="audio/*,.webm" disabled={locked} onChange={(event) => choose(event, async (file) => {
               if (file.size > 16 * 1024 * 1024) throw new Error("Choose an audio file of 16 MB or less.");
-              replace({ title: file.name.replace(/\.[^.]+$/, "").slice(0, 80), take: file, midi: null });
+              replace({ title: file.name.replace(/\.[^.]+$/, "").slice(0, 80), take: file, midi: null, settings: DEFAULT_SCORE_SETTINGS });
               setStatus("Take ready.");
             })} />
           </label>
           <label>MIDI file
             <input id="open-midi" type="file" accept=".mid,.midi,audio/midi" disabled={locked} onChange={(event) => choose(event, async (file) => {
               const { midi, noteCount } = await importMidi(file);
-              replace({ title: file.name.replace(/\.midi?$/i, "").slice(0, 80), take: null, midi });
+              replace({ title: file.name.replace(/\.midi?$/i, "").slice(0, 80), take: null, midi, settings: DEFAULT_SCORE_SETTINGS });
               setStatus(`Imported ${noteCount} MIDI notes.`);
             })} />
           </label>
@@ -105,6 +107,30 @@ export default function FreenetWorkspace() {
               setStatus(`Project opened.${notes}${revisions}`);
             })} />
           </label>
+          <fieldset disabled={settingsLocked}>
+            <legend>Score timing</legend>
+            <label>Tempo (BPM)
+              <input id="freenet-bpm" type="number" min={20} max={400} step="any"
+                value={project.settings === null ? "" : (Number.isFinite(project.settings.bpm) ? project.settings.bpm : "")}
+                placeholder="Original MIDI tempo"
+                onChange={(event) => setProject({ ...project, settings: {
+                  ...(project.settings ?? DEFAULT_SCORE_SETTINGS), bpm: event.target.valueAsNumber,
+                } })} />
+            </label>
+            <label>Quantization grid
+              <select id="freenet-grid" value={project.settings?.gridSubdivision ?? 4}
+                onChange={(event) => setProject({ ...project, settings: {
+                  ...(project.settings ?? DEFAULT_SCORE_SETTINGS),
+                  gridSubdivision: Number(event.target.value) as BrowserScoreSettings["gridSubdivision"],
+                } })}>
+                <option value="2">Eighth note</option>
+                <option value="4">Sixteenth note</option>
+                <option value="8">Thirty-second note</option>
+                <option value="16">Sixty-fourth note</option>
+              </select>
+            </label>
+          </fieldset>
+          {hasScoreSession(project.midi) && <p>These timing settings are saved with the score.</p>}
           <div className="freenet-actions">
             <button id="download-project" disabled={locked || (!project.take && !project.midi)} onClick={() => void perform(async () => {
               const archive = await exportProject(project);
@@ -118,7 +144,10 @@ export default function FreenetWorkspace() {
             })}>Download project</button>
             {midiUrl && <a id="download" href={midiUrl} download="take.mid">Download source MIDI</a>}
             {project.midi && <button id="edit-score" disabled={locked} onClick={() => void perform(async () => {
-              if (project.midi) setEditor(editor ? null : await getScoreSession(project.midi, project.take));
+              if (project.midi) {
+                const settings = project.settings === null ? null : parseBrowserScoreSettings(project.settings);
+                setEditor(editor ? null : await getScoreSession(project.midi, project.take, settings));
+              }
             })}>{editor ? "Close score editor" : "Open score editor"}</button>}
           </div>
           {unsaved && <p>Save the current revision before downloading the project.</p>}
@@ -128,7 +157,8 @@ export default function FreenetWorkspace() {
       {error && <p role="alert">{error}</p>}
       {editor && (
         <div ref={editorHost}>
-          <p>Browser notation uses 4/4 and the starting MIDI tempo. Notes may be shortened at overlaps or bar lines.</p>
+          <p>Browser notation uses 4/4 at a fixed tempo.</p>
+          <ScoreWarnings warnings={editor.warnings} />
           <Suspense fallback={<p role="status">Loading score editor…</p>}>
             <ScoreView embedded runId={BROWSER_RUN_ID} midiSourced pairedAudioAssetId={project.take ? "paired-take" : null}
               api={editor} allowMusicXmlImport={false} useBundledPiano={false} useSystemTextFont
@@ -138,4 +168,20 @@ export default function FreenetWorkspace() {
       )}
     </main>
   );
+}
+
+function ScoreWarnings({ warnings }: { warnings: BrowserScoreRuntime["warnings"] }) {
+  const messages = [
+    [warnings.collapsed, "notes rounded up to one grid step"],
+    [warnings.barline, "notes shortened at a bar line"],
+    [warnings.overlap, "notes shortened to fit one voice per staff"],
+    [warnings.durationShape, "notes use an approximate notation glyph"],
+  ] as const;
+  const visible = messages.filter(([count]) => count > 0);
+  return visible.length ? (
+    <section aria-label="Score warnings">
+      <h2>Score warnings</h2>
+      <ul>{visible.map(([count, message]) => <li key={message}>{count} {message}</li>)}</ul>
+    </section>
+  ) : null;
 }

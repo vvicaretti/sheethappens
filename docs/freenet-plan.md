@@ -73,3 +73,26 @@ with fresh storage retrieved the bundle and passed the WAV transcription and
 project reopening flow in Chromium and desktop WebKit. The hosted gateway
 returned HTTP 503 with a capacity message during the initial checks. It and
 physical iPad Safari are still release checks.
+
+## Composition timing and audio preview
+
+The main Freenet workspace now offers fixed tempo and a notation grid before
+opening the score. It uses the MIDI tempo timeline to recover source seconds,
+then snaps onsets and offsets independently as the Python composition builder
+does. It reports collapsed, clipped, overlapping, and approximate durations.
+The browser still shortens overlapping notes to fit one voice per staff.
+Detected notes retain their source intervals so the shared editor can preview
+the matching passage of imported audio. Version 3 archives retain tempo,
+grid, and source references. Version 1 and 2 archives remain readable.
+
+A synthetic MIDI with a tempo change matched the Python composition builder
+on pitch, staff, onset, and duration at 120 BPM with a sixteenth-note grid and
+96 BPM with a thirty-second-note grid. On an original synthetic WAV with
+three pitches, browser Basic Pitch and the existing Python Basic Pitch CLI
+found the same notes. Onset and offset differences were under 0.6 ms in
+Chromium and desktop WebKit. Both browsers passed source preview and a
+named revision round trip through the isolated gateway.
+
+Performance mode, automatic tempo and phase estimation, first-beat placement,
+and evaluation on real piano recordings remain open. The public beta still
+serves the previous milestone.
