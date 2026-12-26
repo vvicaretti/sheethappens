@@ -1263,3 +1263,29 @@ img.logo-dark {
   align-items: center;
   gap: var(--space-3);
 }
+
+.freenet-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.freenet-home-button,
+.freenet-home-button:hover:enabled {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.breadcrumb .freenet-home-button {
+  color: var(--accent-fg);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.freenet-workspace[hidden],
+.freenet-controls input[hidden],
+.home-links input[hidden] {
+  display: none;
+}

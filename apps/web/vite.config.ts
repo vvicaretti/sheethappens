@@ -17,6 +17,8 @@ function freenetAssets(): Plugin {
     generateBundle() {
       for (const file of [
         "brand/icon.svg", "brand/favicon.ico", "brand/favicon.svg", "brand/apple-touch-icon.png",
+        "brand/hero/hero-transcription-768.webp", "brand/hero/hero-transcription-1200.webp",
+        "brand/hero/hero-transcription-1536.webp",
         "fonts/Bravura.woff2", "fonts/BravuraCommon.woff2", "theme-bootstrap.js",
       ]) {
         this.emitFile({ type: "asset", fileName: file, source: readFileSync(new URL(file, appPublic)) });

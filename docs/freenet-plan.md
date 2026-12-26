@@ -94,5 +94,9 @@ Chromium and desktop WebKit. Both browsers passed source preview and a
 named revision round trip through the isolated gateway.
 
 Performance mode, automatic tempo and phase estimation, first-beat placement,
-and evaluation on real piano recordings remain open. The public beta still
-serves the previous milestone.
+and evaluation on real piano recordings remain open.
+
+Both builds now use the same landing hero. Freenet opens its file workspace
+from **New project** and can restore a portable project directly from the
+landing page. Its file cards and in-app Home navigation were verified in
+desktop Chromium and mobile-sized WebKit through the isolated gateway.

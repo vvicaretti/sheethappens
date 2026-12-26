@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, MemoryRouter, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Link, MemoryRouter, Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ProjectDetail } from "./pages/ProjectDetail";
 import { Landing } from "./pages/Landing";
@@ -13,6 +13,7 @@ const FreenetWorkspace = import.meta.env.MODE === "freenet"
   : null;
 
 function SiteHeader() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState<ThemeChoice>(() => currentTheme());
   const themeLabel = theme === "dark" ? "Light mode" : "Dark mode";
 
@@ -34,10 +35,18 @@ function SiteHeader() {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link to="/" className="brand-link" aria-label="Sheet Happens home">
-          <img src={`${import.meta.env.BASE_URL}brand/icon.svg`} alt="" width={32} height={32} />
-          <span>Sheet Happens</span>
-        </Link>
+        {import.meta.env.MODE === "freenet" ? (
+          <button type="button" className="brand-link freenet-home-button" aria-label="Sheet Happens home"
+            onClick={() => navigate("/")}>
+            <img src={`${import.meta.env.BASE_URL}brand/icon.svg`} alt="" width={32} height={32} />
+            <span>Sheet Happens</span>
+          </button>
+        ) : (
+          <Link to="/" className="brand-link" aria-label="Sheet Happens home">
+            <img src={`${import.meta.env.BASE_URL}brand/icon.svg`} alt="" width={32} height={32} />
+            <span>Sheet Happens</span>
+          </Link>
+        )}
         <div className="header-controls">
           <button type="button" className="theme-toggle" onClick={toggle} data-theme-state={theme}
             aria-label={themeLabel} title={themeLabel}>
