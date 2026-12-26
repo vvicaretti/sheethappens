@@ -98,11 +98,13 @@ export default function ScoreView({
   allowMusicXmlImport = true,
   useSystemTextFont = false,
   useBundledPiano = true,
+  onUnsavedChanges,
 }: {
   api?: ScoreRuntime;
   allowMusicXmlImport?: boolean;
   useSystemTextFont?: boolean;
   useBundledPiano?: boolean;
+  onUnsavedChanges?: (pending: boolean) => void;
   runId: string;
   onBack: () => void;
   /** RunOut.midiAssetId != null: no `normalised` artefact, plus
@@ -214,6 +216,10 @@ export default function ScoreView({
   undoableRef.current = undoable;
   staleRef.current = stale;
   saveBusyRef.current = saveBusy;
+
+  useEffect(() => {
+    onUnsavedChanges?.(dirtyCount > 0 || saveBusy);
+  }, [dirtyCount, saveBusy, onUnsavedChanges]);
 
   useEffect(() => {
     let disposed = false;

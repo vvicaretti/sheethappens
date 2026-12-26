@@ -47,7 +47,7 @@ identity and storage isolation, and large recordings were not tested.
 
 Use **Import MIDI** to stage an existing MIDI file, or transcribe a short
 audio take. **Download project** writes a versioned JSON file with the title
-and original audio and/or MIDI bytes. **Open project** restores those assets
+and original audio and/or MIDI bytes, plus any saved score revisions. **Open project** restores those assets and revisions
 without contacting a delegate. The format is specific to this experiment.
 Each media item is limited to 16 MB and the complete archive to 24 MB.
 
@@ -60,10 +60,18 @@ title. An invalid archive was rejected without replacing the open project.
 
 Import a MIDI file or transcribe an audio take, then choose **Open score editor**.
 The browser builds the canonical score and uses the same notation and note
-editing UI as Docker. Revisions live in memory while the source remains open
-in that tab. Download MusicXML or MIDI to keep the edited result. The portable
-project file still preserves the take and original MIDI. It does not include
-the editor's revision history.
+editing UI as Docker. Save a revision or wait for autosave, then use
+**Download project** to keep the edited score and revision names and history.
+The project download is disabled while edits are pending. Use **Open project**
+in a fresh tab to restore the workspace with the latest revision loaded.
+MusicXML and MIDI remain available as standalone exports.
+
+Version 2 files include score snapshots and retain the original audio and
+MIDI. Version 1 files still open and start from the original MIDI. The
+prototype supports up to 256 revisions, subject to the archive size limit.
+Chromium and desktop WebKit passed the named revision round trip through
+the local gateway. Both preserved the edited MusicXML, rejected malformed
+revision data without replacing the open score, and opened a version 1 file.
 
 The converter assumes 4/4, one voice per staff, a sixteenth-note import grid,
 and the starting MIDI tempo. It splits the staves at middle C and shortens

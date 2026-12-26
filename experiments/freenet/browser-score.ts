@@ -143,12 +143,72 @@ function midiScore(doc: CanonicalScoreDoc): ArrayBuffer {
   return bytes.buffer;
 }
 
-export function browserScoreRuntime(runId: string, source: Uint8Array, audio?: Blob): ScoreRuntime {
+interface ArchivedRevision {
+  createdAt: string;
+  name: string | null;
+  notes: CanonicalNote[];
+}
+
+const MAX_REVISIONS = 256;
+
+function restoreNotes(raw: unknown, doc: CanonicalScoreDoc): CanonicalNote[] {
+  if (!Array.isArray(raw) || raw.length > MAX_NOTES) throw new Error("Invalid score notes in project file.");
+  const measures = new Map(doc.measures.map((measure) => [measure.id, measure]));
+  const ids = new Set<string>();
+  return raw.map((note) => {
+    if (!note || typeof note !== "object") throw new Error("Invalid score note in project file.");
+    const { id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance } = note;
+    const measure = measures.get(measureId);
+    if (typeof id !== "string" || !/^sn_[a-z0-9]{1,32}$/.test(id) || ids.has(id) || !measure
+      || (staff !== 1 && staff !== 2) || voice !== 1
+      || !Number.isInteger(onsetTick) || onsetTick < measure.startTick || onsetTick % 60 !== 0
+      || !Number.isInteger(durationTicks) || !durationShape(durationTicks)
+      || onsetTick + durationTicks > measure.startTick + measure.durationTicks
+      || !Number.isInteger(pitch) || pitch < 0 || pitch > 127
+      || (writtenAccidental != null && !["sharp", "flat", "natural"].includes(writtenAccidental))
+      || (provenance !== "manual" && provenance !== "transcribed")) {
+      throw new Error("Invalid score note in project file.");
+    }
+    ids.add(id);
+    return { id, measureId, staff, voice, onsetTick, durationTicks, pitch, writtenAccidental, provenance };
+  });
+}
+
+function restoreRevisions(raw: unknown, original: RevisionDetail): RevisionDetail[] {
+  if (raw === null) return [original];
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_REVISIONS) {
+    throw new Error("Invalid score revision history in project file.");
+  }
+  return raw.map((entry, index) => {
+    if (!entry || typeof entry !== "object") throw new Error("Invalid score revision in project file.");
+    const { createdAt, name, notes } = entry;
+    if (typeof createdAt !== "string" || createdAt.length > 32 || !Number.isFinite(Date.parse(createdAt))
+      || (name !== null && (typeof name !== "string" || name.length > 120))) {
+      throw new Error("Invalid score revision metadata in project file.");
+    }
+    const canonical = { ...original.canonical, notes: restoreNotes(notes, original.canonical) };
+    xmlScore(canonical);
+    return {
+      ...original, canonical, createdAt, name,
+      id: index === 0 ? original.id : `revision-${index + 1}`,
+      parentRevisionId: index === 0 ? null : index === 1 ? original.id : `revision-${index}`,
+      baseVersion: index + 1, kind: index === 0 ? "original" : "edit",
+    };
+  });
+}
+
+export interface BrowserScoreRuntime extends ScoreRuntime {
+  archiveRevisions(): ArchivedRevision[];
+}
+
+export function browserScoreRuntime(
+  runId: string, source: Uint8Array, audio?: Blob | null, archived: unknown = null,
+): BrowserScoreRuntime {
   const canonical = scoreFromMidi(source);
-  const revisions: RevisionDetail[] = [{
+  const revisions = restoreRevisions(archived, {
     id: "original", runId, parentRevisionId: null, baseVersion: 1, kind: "original",
     schemaVersion: canonical.schemaVersion, createdAt: new Date().toISOString(), canonical,
-  }];
+  });
   const applied = new Map<string, RevisionDetail>();
   const get = (id: string) => {
     const revision = revisions.find((item) => item.id === id);
@@ -156,6 +216,11 @@ export function browserScoreRuntime(runId: string, source: Uint8Array, audio?: B
     return revision;
   };
   return {
+    archiveRevisions() {
+      return revisions.map(({ createdAt, name, canonical }) => ({
+        createdAt, name: name ?? null, notes: canonical.notes,
+      }));
+    },
     async capabilities() { return {}; },
     async assetContent() {
       if (!audio) throw new Error("No paired audio.");
@@ -181,7 +246,9 @@ export function browserScoreRuntime(runId: string, source: Uint8Array, audio?: B
       if (body.parentRevisionId !== latest.id || body.baseVersion !== latest.baseVersion) {
         throw new ApiProblem(409, { code: "REVISION_CONFLICT", message: "The score revision changed." });
       }
-      const edited = body.operations.reduce(applyOp, latest.canonical);
+      if (revisions.length >= MAX_REVISIONS) throw new Error("This project has reached the 256-revision limit.");
+      const proposed = body.operations.reduce(applyOp, latest.canonical);
+      const edited = { ...proposed, notes: restoreNotes(proposed.notes, proposed) };
       xmlScore(edited);
       const saved: RevisionDetail = {
         ...latest, id: `revision-${latest.baseVersion + 1}`, parentRevisionId: latest.id,
@@ -194,6 +261,7 @@ export function browserScoreRuntime(runId: string, source: Uint8Array, audio?: B
     },
     async renameRevision(_runId, id, name) {
       const revision = get(id);
+      if (name.length > 120) throw new Error("Revision names are limited to 120 characters.");
       revision.name = name;
       return revision;
     },

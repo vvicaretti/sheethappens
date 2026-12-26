@@ -14,6 +14,7 @@ const downloadProject = document.querySelector("#download-project");
 const editScore = document.querySelector("#edit-score");
 const scoreEditor = document.querySelector("#score-editor");
 let closeEditor;
+let unsavedChanges = false;
 
 const projectStatus = document.querySelector("#project-status");
 let take;
@@ -23,11 +24,12 @@ let recorder;
 
 function syncControls() {
   const recording = recorder?.state === "recording";
-  submit.disabled = busy || recording || !take;
-  record.disabled = busy;
-  file.disabled = openProject.disabled = openMidi.disabled = busy || recording;
-  downloadProject.disabled = busy || recording || (!take && !midi);
-  editScore.disabled = busy || recording || !midi;
+  submit.disabled = busy || recording || unsavedChanges || !take;
+  record.disabled = busy || unsavedChanges;
+  file.disabled = openProject.disabled = openMidi.disabled = busy || recording || unsavedChanges;
+  downloadProject.disabled = busy || recording || unsavedChanges || (!take && !midi);
+  downloadProject.title = unsavedChanges ? "Save the current revision before downloading the project." : "";
+  editScore.disabled = busy || recording || unsavedChanges || !midi;
 }
 
 function showBlob(element, attribute, blob) {
@@ -67,6 +69,7 @@ openProject.onchange = () => openFile(openProject, async (file) => {
   stage(project.take, project.midi);
   projectStatus.textContent = project.noteCount === null
     ? "Project opened." : `Project opened. ${project.noteCount} MIDI notes.`;
+  if (project.revisionCount) projectStatus.textContent += ` Restored ${project.revisionCount} score revisions.`;
 });
 
 openMidi.onchange = () => openFile(openMidi, async (file) => {
@@ -86,8 +89,15 @@ editScore.onclick = async () => {
   try {
     const { showScore } = await import("./score-editor.tsx");
     scoreEditor.hidden = false;
-    const unmount = await showScore(scoreEditor, midi, take, () => closeEditor?.());
+    const unmount = await showScore(scoreEditor, midi, take, () => closeEditor?.(), (pending) => {
+      unsavedChanges = pending;
+      syncControls();
+    });
     closeEditor = () => {
+      if (unsavedChanges) {
+        projectStatus.textContent = "Save the current revision before closing the editor.";
+        return;
+      }
       unmount();
       closeEditor = undefined;
       scoreEditor.hidden = true;

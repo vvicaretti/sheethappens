@@ -2,22 +2,16 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import ScoreView from "../../apps/web/src/pages/ScoreView";
 import "../../apps/web/src/theme.css";
-import { browserScoreRuntime } from "./browser-score";
-
-const sessions = new WeakMap<Blob, ReturnType<typeof browserScoreRuntime>>();
+import { BROWSER_RUN_ID, getScoreSession } from "./score-session";
 
 export async function showScore(
   host: HTMLElement, midi: Blob, take: Blob | undefined, close: () => void,
+  onUnsavedChanges: (pending: boolean) => void,
 ): Promise<() => void> {
-  const runId = "browser-score";
-  let runtime = sessions.get(midi);
-  if (!runtime) {
-    runtime = browserScoreRuntime(runId, new Uint8Array(await midi.arrayBuffer()), take);
-    sessions.set(midi, runtime);
-  }
+  const runtime = await getScoreSession(midi, take);
   const root = createRoot(host);
   root.render(<ScoreView
-    runId={runId}
+    runId={BROWSER_RUN_ID}
     midiSourced
     pairedAudioAssetId={take ? "paired-take" : null}
     api={runtime}
@@ -25,6 +19,7 @@ export async function showScore(
     useBundledPiano={false}
     useSystemTextFont
     onBack={close}
+    onUnsavedChanges={onUnsavedChanges}
   />);
   return () => root.unmount();
 }

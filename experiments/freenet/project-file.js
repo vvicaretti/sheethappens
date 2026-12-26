@@ -1,3 +1,4 @@
+import { archiveScoreSession, restoreScoreSession } from "./score-session";
 import { parseMidi } from "../../apps/web/src/pages/midi.ts";
 
 const FORMAT = "sheethappens-freenet-project";
@@ -25,9 +26,10 @@ function decodeBytes(value) {
 }
 
 export async function exportProject({ title, take, midi }) {
+  const revisions = archiveScoreSession(midi);
   const audioType = take ? (take.type.startsWith("audio/") ? take.type.split(";")[0] : "application/octet-stream") : null;
   const audio = take ? { type: audioType, data: await encodeBlob(take) } : null;
-  const data = JSON.stringify({ format: FORMAT, version: 1, title, audio, midi: await encodeBlob(midi) });
+  const data = JSON.stringify({ format: FORMAT, version: 2, title, audio, midi: await encodeBlob(midi), revisions });
   const result = new Blob([data], { type: "application/json" });
   if (result.size > MAX_ARCHIVE_BYTES) throw new Error("This project exceeds the 24 MB archive limit.");
   return result;
@@ -36,7 +38,7 @@ export async function exportProject({ title, take, midi }) {
 export async function importProject(file) {
   if (file.size > MAX_ARCHIVE_BYTES) throw new Error("This project exceeds the 24 MB archive limit.");
   const project = JSON.parse(await file.text());
-  if (project?.format !== FORMAT || project.version !== 1) throw new Error("Unsupported project file.");
+  if (project?.format !== FORMAT || ![1, 2].includes(project.version)) throw new Error("Unsupported project file.");
   if (typeof project.title !== "string" || project.title.length > 80) throw new Error("Invalid project title.");
   let take = null;
   if (project.audio !== null) {
@@ -46,15 +48,19 @@ export async function importProject(file) {
     }
     take = new Blob([decodeBytes(data)], { type });
   }
+  const revisions = project.version === 2 ? project.revisions : null;
+  if (revisions !== null && !Array.isArray(revisions)) throw new Error("Invalid score revision history.");
   let midi = null;
   let noteCount = null;
   if (project.midi !== null) {
     const bytes = decodeBytes(project.midi);
     noteCount = parseMidi(bytes).notes.length;
     midi = new Blob([bytes], { type: "audio/midi" });
+    if (revisions !== null) restoreScoreSession(midi, bytes, take, revisions);
   }
+  if (!midi && revisions !== null) throw new Error("Score revisions require source MIDI.");
   if (!take && !midi) throw new Error("The project has no audio or MIDI.");
-  return { title: project.title, take, midi, noteCount };
+  return { title: project.title, take, midi, noteCount, revisionCount: revisions?.length ?? 0 };
 }
 
 export async function importMidi(file) {
