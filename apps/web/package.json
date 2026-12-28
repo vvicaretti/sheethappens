@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@spotify/basic-pitch": "1.0.1",
-    "@stringsync/mdom": "^0.10.0",
+    "@stringsync/mdom": "^0.10.1",
     "@stringsync/vexml": "^2.4.0",
     "@tensorflow/tfjs": "3.21.0",
     "react": "^19.3.1",
