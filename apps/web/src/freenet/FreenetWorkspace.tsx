@@ -140,9 +140,7 @@ export default function FreenetWorkspace() {
               replace({ ...project, midi, settings: suggestion === null ? project.settings : {
                 ...(project.settings ?? DEFAULT_SCORE_SETTINGS), bpm: suggestion,
               } });
-              setStatus(suggestion === null
-                ? `Detected ${count} notes. No clear tempo suggestion was found.`
-                : `Detected ${count} notes. Suggested tempo: ${suggestion} BPM. You can adjust it below.`);
+              setStatus(`Detected ${count} notes.`);
             })}>Transcribe</button>}
           </div>
         </section>
@@ -166,7 +164,7 @@ export default function FreenetWorkspace() {
                     ...(project.settings ?? DEFAULT_SCORE_SETTINGS), bpm: event.target.valueAsNumber,
                   } })} />
               </label>
-              {project.take && project.midi && <p>Suggested from detected note timing. Adjust as needed.</p>}
+              {project.take && project.midi && <p>Suggested from detected note timing when a clear pulse is available. Adjust as needed.</p>}
               <label>Quantization grid
                 <select id="freenet-grid" value={project.settings?.gridSubdivision ?? 4}
                   onChange={(event) => setProject({ ...project, settings: {
