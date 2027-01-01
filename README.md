@@ -32,6 +32,8 @@ Audio stays on your computer. Setup and the first audio transcription may need n
 
 ## Freenet file-based beta
 
+[Open Sheet Happens in a browser through Freenet](https://freenet.org/open?via=browser#2zgPLVsc9hWo7QMem5m5b8g6DA78fQ3H7bdspFhXoBhU/)
+
 Build the alternative web bundle with:
 
 ```sh
