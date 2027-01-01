@@ -211,7 +211,7 @@ export default function FreenetWorkspace() {
         )}
       </main>
       <footer className="freenet-attribution">
-        <span>Sheet Happens Freenet beta · v0.2.19</span>
+        <span>Sheet Happens Freenet beta · {__APP_VERSION__}</span>
         <a href="https://github.com/vvicaretti/sheethappens" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </>

@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const apiPort = process.env.SHEETRIGHT_PORT ?? "8000";
 const webPort = Number(process.env.SHEETRIGHT_WEB_PORT ?? "53012");
+const appVersion = execFileSync("git", ["describe", "--tags", "--always"], { encoding: "utf8" }).trim();
 
 function freenetAssets(): Plugin {
   const require = createRequire(import.meta.url);
@@ -37,6 +39,7 @@ function freenetAssets(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   base: mode === "freenet" ? "./" : "/",
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), ...(mode === "freenet" ? [freenetAssets()] : [])],
   build: {
     license: { fileName: "dependencies.md" },
