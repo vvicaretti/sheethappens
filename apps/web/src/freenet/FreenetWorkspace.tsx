@@ -210,6 +210,10 @@ export default function FreenetWorkspace() {
           </div>
         )}
       </main>
+      <footer className="freenet-attribution">
+        <span>Sheet Happens Freenet beta · v0.2.19</span>
+        <a href="https://github.com/vvicaretti/sheethappens" target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
     </>
   );
 }

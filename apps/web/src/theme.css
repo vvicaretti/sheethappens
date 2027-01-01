@@ -1284,6 +1284,18 @@ img.logo-dark {
   text-decoration: underline;
 }
 
+.freenet-attribution {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.freenet-attribution {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1rem;
+}
+
 .freenet-workspace[hidden],
 .freenet-controls input[hidden],
 .home-links input[hidden] {
