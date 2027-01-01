@@ -5,6 +5,7 @@ import { exportProject, importMidi, importProject } from "./project-file";
 import { BROWSER_RUN_ID, getScoreSession, hasScoreSession } from "./score-session";
 import { DEFAULT_SCORE_SETTINGS, parseBrowserScoreSettings, type BrowserScoreSettings } from "./score-settings";
 import { transcribe } from "./transcribe";
+import { estimateMidiTempo } from "./tempo";
 import type { BrowserScoreRuntime } from "./browser-score";
 
 const ScoreView = lazy(() => import("../pages/ScoreView"));
@@ -135,8 +136,13 @@ export default function FreenetWorkspace() {
             {project.take && <button id="submit" disabled={locked} onClick={() => void perform(async () => {
               if (!project.take) return;
               const { midi, count } = await transcribe(project.take, setStatus);
-              replace({ ...project, midi });
-              setStatus(`Detected ${count} notes.`);
+              const suggestion = estimateMidiTempo(new Uint8Array(await midi.arrayBuffer()));
+              replace({ ...project, midi, settings: suggestion === null ? project.settings : {
+                ...(project.settings ?? DEFAULT_SCORE_SETTINGS), bpm: suggestion,
+              } });
+              setStatus(suggestion === null
+                ? `Detected ${count} notes. No clear tempo suggestion was found.`
+                : `Detected ${count} notes. Suggested tempo: ${suggestion} BPM. You can adjust it below.`);
             })}>Transcribe</button>}
           </div>
         </section>
@@ -160,6 +166,7 @@ export default function FreenetWorkspace() {
                     ...(project.settings ?? DEFAULT_SCORE_SETTINGS), bpm: event.target.valueAsNumber,
                   } })} />
               </label>
+              {project.take && project.midi && <p>Suggested from detected note timing. Adjust as needed.</p>}
               <label>Quantization grid
                 <select id="freenet-grid" value={project.settings?.gridSubdivision ?? 4}
                   onChange={(event) => setProject({ ...project, settings: {
